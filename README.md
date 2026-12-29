@@ -11,4 +11,6 @@ AlgoPathshala is a free, interactive website for learning Data Structures & Algo
 - **Real-time use cases** with hands-on live simulations
 - **Profile, 21 milestone badges**, and downloadable topic-wise **PDF certificates**
 
-Progress is saved in your browser. Hosted free on GitHub Pages.
+Progress is saved in your browser.
+
+**Live site:** https://algopathshala.netlify.app/ (also on GitHub Pages: https://eminentrahul.github.io/algopathshala/)
