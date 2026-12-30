@@ -2512,7 +2512,7 @@ function topicTestHTML(){
    html+='<div class="result '+(pct>=60?"pass":"fail")+'" role="status"><b>'+(hi()?"आपका स्कोर":"Your score")+': '+score+'/'+items.length+' ('+pct+'%)</b> '
      +(pct===100?(hi()?"🎉 पूर्ण अंक — विषय मास्टर!":"🎉 Full marks — topic master!"):pct>=60?(hi()?"👏 अच्छा किया!":"👏 Well done!"):(hi()?"नीचे व्याख्याएँ देखें और फिर प्रयास करें।":"Review the explanations below and try again."))
      +(topicTest.autoSubmitted?'<br><span class="small">⏰ '+(hi()?"समय समाप्त — टेस्ट स्वतः जमा हो गया। अनुत्तरित प्रश्न गलत गिने गए।":"Time up — the test was auto-submitted. Unanswered questions count as wrong.")+'</span>':"")
-     +(topicTest.timeTakenSec!=null?'<br><span class="small">⏱ '+(hi()?"लिया गया समय":"Time taken")+: '+fmtClock(topicTest.timeTakenSec)+' / '+fmtClock(topicTest.durationSec||items.length*60)+'</span>':"")
+     +(topicTest.timeTakenSec!=null?'<br><span class="small">⏱ '+(hi()?"लिया गया समय":"Time taken")+': : '+fmtClock(topicTest.timeTakenSec)+' / '+fmtClock(topicTest.durationSec||items.length*60)+'</span>':"")
      +'<br><span class="small">'+(hi()?"सर्वश्रेष्ठ स्कोर सहेजा गया":"Best score saved")+': '+Math.max(best,score)+'/'+items.length+'</span></div>';
  }
  html+=items.map(function(it,qi){
