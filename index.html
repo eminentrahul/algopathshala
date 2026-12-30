@@ -1835,7 +1835,7 @@ var RANKS=[{min:0,name:"Beginner",hi:"शुरुआती",icon:"🌱"},{min:1
  {min:300,name:"Problem Solver",hi:"समस्या समाधानकर्ता",icon:"🧩"},{min:600,name:"Algorithmist",hi:"एल्गोरिदम विशेषज्ञ",icon:"⚙️"},
  {min:1000,name:"DSA Champion",hi:"DSA चैंपियन",icon:"🏆"},{min:1400,name:"DSA Master",hi:"DSA मास्टर",icon:"👑"}];
 var KEY="algopathshala-v1";
-var state={name:"",lang:"en",codeLang:"javascript",completed:[],tests:{},badges:{},activity:[],quiz:{},theme:"",textSize:17,lastConcept:"arrays"};
+var state={name:"",lang:"en",codeLang:"javascript",completed:[],tests:{},badges:{},activity:[],quiz:{},topicQuiz:{},theme:"",textSize:17,lastConcept:"arrays"};
 try{var saved=JSON.parse(localStorage.getItem(KEY)||"null"); if(saved) for(var k in state) if(saved[k]!==undefined) state[k]=saved[k];}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -1849,7 +1849,8 @@ function problemsFor(cid,level){return PROBLEMS.filter(function(p){return p.conc
 function solvedCount(filter){return PROBLEMS.filter(function(p){return (!filter||filter(p))&&state.tests[p.id]&&state.tests[p.id].passed;}).length;}
 function quizBestTotal(){var n=0;for(var k in state.quiz)n+=state.quiz[k]||0;return n;}
 function quizTotal(){var n=0;for(var k in QUIZZES)n+=QUIZZES[k].length;return n;}
-function xp(){return solvedCount()*10+state.completed.length*25+quizBestTotal()*2;}
+function topicQuizBestTotal(){var n=0;for(var k in state.topicQuiz)n+=state.topicQuiz[k]||0;return n;}
+function xp(){return solvedCount()*10+state.completed.length*25+quizBestTotal()*2+topicQuizBestTotal()*2;}
 function rank(){var r=RANKS[0];RANKS.forEach(function(x){if(xp()>=x.min)r=x;});return r;}
 function addActivity(k){if(state.activity.indexOf(k)<0){state.activity.push(k);save();checkBadges();}}
 function fmt(v){try{return JSON.stringify(v);}catch(e){return String(v);}}
@@ -1880,6 +1881,9 @@ function computeBadges(){
  b.push({id:"first-quiz",icon:"🧠",name:"Quiz Starter",hi:"प्रश्नोत्तरी शुरुआत",desc:"Complete your first objective quiz",descHi:"पहली वस्तुनिष्ठ प्रश्नोत्तरी पूरी करें",cur:Object.keys(state.quiz).length,target:1});
  b.push({id:"quiz-ace",icon:"🎯",name:"Quiz Ace",hi:"प्रश्नोत्तरी विशेषज्ञ",desc:"Score full marks in any concept quiz",descHi:"किसी अवधारणा प्रश्नोत्तरी में पूर्ण अंक पाएँ",cur:quizPerfect,target:1});
  b.push({id:"quiz-master",icon:"🏆",name:"Quiz Master",hi:"प्रश्नोत्तरी मास्टर",desc:"Score full marks in all 19 concept quizzes",descHi:"सभी 19 अवधारणा प्रश्नोत्तरियों में पूर्ण अंक पाएँ",cur:quizPerfect,target:CONCEPTS.length});
+ var topicPerfect=Object.keys(state.topicQuiz).filter(function(k){return state.topicQuiz[k]>=15;}).length;
+ b.push({id:"first-topic-test",icon:"📝",name:"Topic Tester",hi:"विषय परीक्षक",desc:"Complete your first topic-wise mixed test",descHi:"पहला विषय-वार मिश्रित टेस्ट पूरा करें",cur:Object.keys(state.topicQuiz).length,target:1});
+ b.push({id:"topic-master",icon:"👑",name:"Topic Master",hi:"विषय मास्टर",desc:"Score full marks in all 4 topic-wise mixed tests",descHi:"सभी 4 विषय-वार मिश्रित टेस्ट में पूर्ण अंक पाएँ",cur:topicPerfect,target:4});
  b.push({id:"perfect-score",icon:"💯",name:"Perfect Score",hi:"पूर्ण स्कोर",desc:"Pass all 114 coding tests",descHi:"सभी 114 कोडिंग टेस्ट पास करें",cur:solved,target:PROBLEMS.length});
  b.push({id:"mode-explorer",icon:"🧭",name:"Listen · Watch · Read Explorer",hi:"सुनें · देखें · पढ़ें खोजी",desc:"Learn in all three modes",descHi:"तीनों तरीकों से सीखें",cur:modes,target:3});
  b.push({id:"sim-explorer",icon:"🧪",name:"Live Simulation Explorer",hi:"लाइव सिमुलेशन खोजी",desc:"Try a real-time use-case simulation",descHi:"लाइव सिमुलेशन आज़माएँ",cur:state.activity.indexOf("sim")>=0?1:0,target:1});
@@ -1909,6 +1913,24 @@ var practice={level:"beginner",problemId:"",code:{},results:null,hints:0,solutio
 var simState={};
 var quiz={conceptId:"",answers:{},submitted:false,msg:""};
 function initQuiz(){if(quiz.conceptId!==view.conceptId){quiz={conceptId:view.conceptId,answers:{},submitted:false,msg:""};}}
+var TOPIC_TEST_SIZE=15;
+var topicTest={topicId:"",items:[],answers:{},submitted:false,msg:""};
+function shuffled(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function buildTopicTest(topicId){
+ var g=TOPICS.filter(function(x){return x.id===topicId;})[0]||TOPICS[0];
+ var pools=g.ids.map(function(id){return shuffled((QUIZZES[id]||[]).map(function(q){return {conceptId:id,q:q};}));});
+ var items=[],round=0;
+ while(items.length<TOPIC_TEST_SIZE){
+   var added=false;
+   for(var i=0;i<pools.length&&items.length<TOPIC_TEST_SIZE;i++){
+     if(pools[i][round]){items.push(pools[i][round]);added=true;}
+   }
+   if(!added)break;
+   round++;
+ }
+ topicTest={topicId:g.id,items:shuffled(items),answers:{},submitted:false,msg:""};
+}
+function initTopicTest(){if(topicTest.topicId!==view.topicId||!topicTest.items.length)buildTopicTest(view.topicId);}
 var listen={sentences:[],idx:-1,speaking:false,rate:1,voiceURI:""};
 var searchQ="";
 
@@ -1917,6 +1939,7 @@ function parseHash(){
  var parts=h.split("/").filter(Boolean);
  stopPlayer(); stopSpeech();
  if(parts[0]==="profile"){view.name="profile";}
+ else if(parts[0]==="test"&&parts[1]){view.name="test";view.topicId=(TOPICS.filter(function(g){return g.id===parts[1];})[0]||TOPICS[0]).id;initTopicTest();}
  else if(parts[0]==="concept"&&parts[1]){view.name="concept";view.conceptId=conceptById(parts[1]).id;
    view.tab=["watch","listen","read","code","quiz","uses"].indexOf(parts[2])>=0?parts[2]:"watch";
    state.lastConcept=view.conceptId;save();initPlayer();initPractice();initQuiz();}
@@ -2003,7 +2026,7 @@ function homeHTML(){
     return '<article class="card"><div class="spread"><h3 style="margin:0">'+esc(hi()?g.labelHi:g.label)+'</h3><span class="small dim">'+done+'/'+total+' ✓</span></div>'
     +'<div class="mt mb">'+progressBar(done,total,g.label)+'</div><div class="flex">'
     +g.ids.map(function(id){var c=conceptById(id);return '<a class="chip" href="#/concept/'+id+'/watch">'+(state.completed.indexOf(id)>=0?'<span class="tick">✓</span>':"")+esc(hi()?c.titleHi:c.title)+'</a>';}).join("")
-    +'</div></article>';}).join("")
+    +'</div><div class="flex mt"><a class="btn sm primary" href="#/test/'+g.id+'">📝 '+(hi()?"विषय-वार मिश्रित टेस्ट":"Topic mixed test")+' · '+(state.topicQuiz[g.id]||0)+'/15</a></div></article>';}).join("")
  +'</div></section>'
  +'<section class="block"><div class="sec-head"><h2>'+esc(tt.concepts)+'</h2>'
  +'<input type="search" id="searchBox" placeholder="'+esc(tt.searchConcepts)+'" value="'+esc(searchQ)+'" aria-label="'+esc(tt.searchConcepts)+'" style="margin-left:auto;min-width:min(280px,80vw)"></div>'
@@ -2429,6 +2452,53 @@ function quizHTML(c){
  return html;
 }
 
+
+/* ---------- topic-wise mixed test ---------- */
+function topicTestHTML(){
+ initTopicTest();
+ var g=TOPICS.filter(function(x){return x.id===topicTest.topicId;})[0]||TOPICS[0];
+ var items=topicTest.items;
+ var best=state.topicQuiz[g.id]||0;
+ var answered=Object.keys(topicTest.answers).length;
+ var score=items.filter(function(it,i){return topicTest.answers[i]===it.q.a;}).length;
+ var html='<main class="wrap"><section class="hero" style="padding-top:26px">'
+  +'<p class="pill teal" style="margin-bottom:10px">📝 '+(hi()?"विषय-वार मिश्रित टेस्ट":"Topic-wise Mixed Test")+'</p>'
+  +'<h1 style="font-size:clamp(1.8rem,4vw,2.6rem)">'+esc(hi()?g.labelHi:g.label)+'</h1>'
+  +'<p class="lede">'+items.length+' '+(hi()?"प्रश्न, इस विषय की सभी अवधारणाओं से मिलाकर — हर प्रयास में नए प्रश्न। उत्तर चुनें, जमा करें, सही उत्तर और व्याख्या देखें।":"questions mixed across every concept in this topic — a fresh set on every attempt. Pick answers, submit, and see correct answers with explanations.")+'</p>'
+  +'<div class="flex mt"><span class="pill teal">'+(hi()?"सर्वश्रेष्ठ":"Best")+': '+best+'/'+items.length+'</span>'
+  +TOPICS.map(function(x){return '<a class="btn sm'+(x.id===g.id?" primary":"")+'" href="#/test/'+x.id+'">'+esc(hi()?x.labelHi:x.label)+'</a>';}).join("")
+  +'</div><div class="mt">'+progressBar(topicTest.submitted?score:answered,items.length,"test")+'</div></section>';
+ if(topicTest.msg)html+='<div class="result" role="status">'+esc(topicTest.msg)+'</div>';
+ if(topicTest.submitted){
+   var pct=items.length?Math.round(score/items.length*100):0;
+   html+='<div class="result '+(pct>=60?"pass":"fail")+'" role="status"><b>'+(hi()?"आपका स्कोर":"Your score")+': '+score+'/'+items.length+' ('+pct+'%)</b> '
+     +(pct===100?(hi()?"🎉 पूर्ण अंक — विषय मास्टर!":"🎉 Full marks — topic master!"):pct>=60?(hi()?"👏 अच्छा किया!":"👏 Well done!"):(hi()?"नीचे व्याख्याएँ देखें और फिर प्रयास करें।":"Review the explanations below and try again."))
+     +'<br><span class="small">'+(hi()?"सर्वश्रेष्ठ स्कोर सहेजा गया":"Best score saved")+': '+Math.max(best,score)+'/'+items.length+'</span></div>';
+ }
+ html+=items.map(function(it,qi){
+   var q=it.q,sel=topicTest.answers[qi],c=conceptById(it.conceptId);
+   var opts=q.o.map(function(opt,oi){
+     var cls="quiz-opt";
+     if(topicTest.submitted&&oi===q.a)cls+=" correct";
+     else if(topicTest.submitted&&sel===oi&&oi!==q.a)cls+=" wrong";
+     else if(sel===oi)cls+=" selected";
+     var mark=topicTest.submitted&&oi===q.a?"✓":(topicTest.submitted&&sel===oi&&oi!==q.a?"✗":"ABCD"[oi]);
+     return '<button type="button" class="'+cls+'" data-action="test-opt" data-q="'+qi+'" data-o="'+oi+'" aria-pressed="'+(sel===oi)+'"'+(topicTest.submitted?" disabled":"")+'><span class="letter" aria-hidden="true">'+mark+'</span><span>'+esc(opt)+'</span></button>';
+   }).join("");
+   return '<article class="card quiz-q"><p style="margin:0"><span class="pill info">Q'+(qi+1)+'</span> <a class="pill" href="#/concept/'+c.id+'/quiz">'+esc(hi()?c.titleHi:c.title)+'</a> <b>'+esc(hi()&&q.qHi?q.qHi:q.q)+'</b></p>'
+     +'<div class="quiz-opts" role="group" aria-label="Question '+(qi+1)+' options">'+opts+'</div>'
+     +(topicTest.submitted?'<div class="result '+(sel===q.a?"pass":"fail")+'"><b>'+(sel===q.a?(hi()?"✓ सही":"✓ Correct"):(hi()?"✗ सही उत्तर: ":"✗ Correct answer: ")+esc(q.o[q.a]))+'</b><br><span class="small">'+esc(hi()&&q.whyHi?q.whyHi:q.why)+'</span></div>':"")
+     +'</article>';
+ }).join("");
+ html+='<div class="flex mt mb">'
+   +(topicTest.submitted
+     ?'<button type="button" class="btn primary" data-action="test-retry">↺ '+(hi()?"नए प्रश्नों के साथ फिर प्रयास करें":"Try again with fresh questions")+'</button>'
+     :'<button type="button" class="btn primary" data-action="test-submit">✓ '+(hi()?"उत्तर जमा करें":"Submit answers")+' ('+answered+'/'+items.length+')</button>')
+   +'<a class="btn" href="#/">🏠 '+(hi()?"मुख्य पृष्ठ":"Home")+'</a>'
+   +'<a class="btn" href="#/profile">👤 '+esc(t().profile)+'</a></div></main>';
+ return html;
+}
+
 /* ---------- concept shell ---------- */
 function conceptHTML(){
  var c=conceptById(view.conceptId);var tt=t();
@@ -2539,6 +2609,7 @@ function profileHTML(){
     var done=solvedCount(function(p){return g.ids.indexOf(p.conceptId)>=0;});
     return '<article class="card"><div class="spread"><h3 style="margin:0">'+esc(hi()?g.labelHi:g.label)+'</h3><b>'+done+"/"+total+"</b></div>"
     +'<div class="mt mb">'+progressBar(done,total,g.label)+"</div>"
+    +'<p class="small" style="margin:0 0 6px"><a href="#/test/'+g.id+'">📝 '+(hi()?"मिश्रित टेस्ट":"Mixed test")+'</a> <span class="dim">'+(hi()?"सर्वश्रेष्ठ":"best")+' '+(state.topicQuiz[g.id]||0)+'/15</span></p>'
     +g.ids.map(function(id){var c=conceptById(id);var d=solvedCount(function(p){return p.conceptId===id;});
       return '<div class="spread small" style="padding:5px 0;border-bottom:1px solid var(--line)"><span><a href="#/concept/'+id+'/watch">'+(state.completed.indexOf(id)>=0?"✓ ":"")+esc(hi()?c.titleHi:c.title)+'</a> <a href="#/concept/'+id+'/quiz" aria-label="Quiz">🧠 '+(state.quiz[id]||0)+'/10</a></span><span class="mono dim">'
       +LEVELS.map(function(lv){return solvedCount(function(p){return p.conceptId===id&&p.level===lv;})+"/2";}).join(" · ")+" = <b>"+d+"/6</b></span></div>";}).join("")
@@ -2589,7 +2660,7 @@ function render(){
  document.documentElement.lang=state.lang;
  if(state.theme)document.documentElement.setAttribute("data-theme",state.theme);
  document.documentElement.style.setProperty("--read-size",state.textSize+"px");
- var main=view.name==="profile"?profileHTML():view.name==="concept"?conceptHTML():homeHTML();
+ var main=view.name==="profile"?profileHTML():view.name==="concept"?conceptHTML():view.name==="test"?topicTestHTML():homeHTML();
  $("#app").innerHTML=headerHTML()+main+footerHTML();
  var scrub=$("#scrub");
  if(scrub)scrub.addEventListener("input",function(){stopPlayer();setFrame(parseInt(scrub.value,10)||0);});
@@ -2684,6 +2755,14 @@ document.addEventListener("click",function(e){
    if(score>(state.quiz[view.conceptId]||0))state.quiz[view.conceptId]=score;
    save();addActivity("quiz");checkBadges();render();window.scrollTo(0,0);}
  else if(a==="quiz-retry"){quiz={conceptId:view.conceptId,answers:{},submitted:false,msg:""};render();window.scrollTo(0,0);}
+ else if(a==="test-opt"){initTopicTest();if(!topicTest.submitted){topicTest.answers[el.getAttribute("data-q")]=parseInt(el.getAttribute("data-o"),10);topicTest.msg="";render();}}
+ else if(a==="test-submit"){initTopicTest();
+   if(Object.keys(topicTest.answers).length<topicTest.items.length){topicTest.msg=hi()?"कृपया सभी प्रश्नों के उत्तर चुनें।":"Please answer all questions before submitting.";render();return;}
+   topicTest.submitted=true;
+   var tscore=topicTest.items.filter(function(it,i){return topicTest.answers[i]===it.q.a;}).length;
+   if(tscore>(state.topicQuiz[topicTest.topicId]||0))state.topicQuiz[topicTest.topicId]=tscore;
+   save();addActivity("quiz");checkBadges();render();window.scrollTo(0,0);}
+ else if(a==="test-retry"){buildTopicTest(view.topicId);render();window.scrollTo(0,0);}
  else if(a==="save-name"){var inp2=$("#nameInput");var name=inp2?inp2.value.trim():"";
    if(!name){var m=$("#nameMsg");if(m)m.textContent=hi()?"कृपया नाम लिखें":"Please enter a name";return;}
    state.name=name;save();render();
