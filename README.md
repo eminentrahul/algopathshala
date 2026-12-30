@@ -2,6 +2,14 @@
 
 **Learn DSA in your own language — Listen, Watch, Read, Code.**
 
+## ▶️ Live demo
+
+**[algopathshala.netlify.app](https://algopathshala.netlify.app/)**
+(also on GitHub Pages:
+[eminentrahul.github.io/algopathshala](https://eminentrahul.github.io/algopathshala/))
+
+Free to use, no sign-up.
+
 AlgoPathshala is a free, interactive website for learning Data Structures & Algorithms:
 
 - **19 concepts** with interactive animations you can play, pause, step and scrub
@@ -11,6 +19,34 @@ AlgoPathshala is a free, interactive website for learning Data Structures & Algo
 - **Real-time use cases** with hands-on live simulations
 - **Profile, 21 milestone badges**, and downloadable topic-wise **PDF certificates**
 
-Progress is saved in your browser.
+## How it works
 
-**Live site:** https://algopathshala.netlify.app/ (also on GitHub Pages: https://eminentrahul.github.io/algopathshala/)
+This repository is the static build: a single self-contained `index.html`
+(markup, styles and scripts inline) plus this README. There is no build
+step and no server — Netlify publishes the repository root as configured in
+`netlify.toml`, and GitHub Pages serves the same files.
+
+Progress, badges and profile details are saved in your browser
+(local storage), so they stay on the device and browser where you earned
+them — they do not sync across devices, and clearing site data resets them.
+
+## Run it locally
+
+Clone the repo and open `index.html` in a browser, or serve the folder:
+
+```bash
+git clone https://github.com/eminentrahul/algopathshala.git
+cd algopathshala
+python3 -m http.server 8000
+# then open http://localhost:8000
+```
+
+Serving over HTTP (rather than `file://`) is recommended so browser storage
+and media features behave the same as on the live site.
+
+## Contributing
+
+Issues and pull requests are welcome — bug reports, wording or translation
+fixes, and accessibility improvements especially. Because the app ships as
+one file, please keep changes focused and check them in a browser at both
+desktop and mobile widths, in light and dark mode, before opening a PR.
