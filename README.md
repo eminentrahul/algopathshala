@@ -18,7 +18,7 @@ AlgoPathshala is a free, interactive website for learning Data Structures & Algo
 - **114 coding tests** at Beginner / Intermediate / Advanced levels (JavaScript and Python runnable in the browser; Swift, Java and C++ templates)
 - **190 objective questions** — a 10-question quiz for every concept, with instant results, correct answers and explanations (English + Hindi), saved best scores and XP
 - **Topic-wise mixed tests** — 15 shuffled questions per topic (4 topics), drawn across all its concepts, fresh set on every attempt
-- **Full mock test** — 30 questions across all 19 concepts, interview-style, fresh set on every attempt
+- **Full mock test** — 30 questions across all 19 concepts, interview-style, 30-minute timer with auto-submit, fresh set on every attempt
 - **Real-time use cases** with hands-on live simulations
 - **Profile, 24 milestone badges**, and downloadable topic-wise **PDF certificates**
 
