@@ -188,6 +188,18 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding:26px 0 40px;colo
 label.flabel{font-weight:700;font-size:.88rem;display:block;margin-bottom:5px}
 @media(max-width:620px){.cert{padding:20px 10px}.cert table{font-size:.72rem;table-layout:fixed}.cert th,.cert td{padding:5px 2px;word-break:break-word}}
 svg.graph{width:100%;max-width:640px;height:auto;display:block;margin:0 auto}
+.quiz-q{margin-bottom:16px}
+.quiz-opts{display:grid;gap:8px;margin-top:10px}
+.quiz-opt{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px;min-height:48px;font-weight:600}
+.quiz-opt:hover{background:var(--surface2)}
+.quiz-opt .letter{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:.82rem;background:var(--surface2)}
+.quiz-opt.selected{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.quiz-opt.selected .letter{background:#ffb627;color:#241a02;border-color:var(--accent)}
+.quiz-opt.correct{border-color:var(--ok);background:var(--ok-bg)}
+.quiz-opt.correct .letter{background:var(--ok);color:#fff;border-color:var(--ok)}
+.quiz-opt.wrong{border-color:var(--bad);background:var(--bad-bg)}
+.quiz-opt.wrong .letter{background:var(--bad);color:#fff;border-color:var(--bad)}
+.quiz-opt:disabled{cursor:default;opacity:1}
 </style>
 </head>
 <body>
@@ -1581,12 +1593,130 @@ var TOPICS=[
  {id:"trees-graphs",label:"Trees & Graphs",labelHi:"पेड़ और ग्राफ़",ids:["bst","heap","trie","graph","union-find"]},
  {id:"advanced",label:"Advanced Techniques",labelHi:"उन्नत तकनीकें",ids:["recursion","dp","greedy","backtracking","bit"]}
 ];
+/* Objective questions: 5 per concept. a = index of correct option. */
+var QUIZZES={
+arrays:[
+ {q:"What is the time complexity of accessing an array element by index?",qHi:"इंडेक्स से ऐरे तत्व तक पहुँचने की समय जटिलता क्या है?",o:["O(1)","O(log n)","O(n)","O(n log n)"],a:0,why:"Arrays store elements contiguously, so the address is computed directly from the index.",whyHi:"ऐरे तत्व लगातार मेमोरी में होते हैं, इसलिए पता इंडेक्स से सीधे निकलता है।"},
+ {q:"Inserting an element at the beginning of an array of n elements costs…",qHi:"n तत्वों वाले ऐरे की शुरुआत में तत्व डालने की लागत है…",o:["O(1)","O(n)","O(log n)","O(1) amortised"],a:1,why:"Every existing element must shift one position to make room.",whyHi:"जगह बनाने के लिए हर मौजूदा तत्व को एक स्थान खिसकना पड़ता है।"},
+ {q:"Which operation is fastest on a plain array?",qHi:"साधारण ऐरे पर कौन-सा ऑपरेशन सबसे तेज़ है?",o:["Insert in middle","Delete first","Read by index","Search unsorted"],a:2,why:"Index access is O(1); the others need shifting or scanning.",whyHi:"इंडेक्स एक्सेस O(1) है; बाकी में खिसकाना या स्कैन करना पड़ता है।"},
+ {q:"A dynamic array doubles its capacity when full. Appending n elements costs overall…",qHi:"डायनेमिक ऐरे भरने पर क्षमता दोगुनी करता है। n तत्व जोड़ने की कुल लागत है…",o:["O(n²)","O(n log n)","O(n)","O(2ⁿ)"],a:2,why:"Doubling makes total copying O(n), so each append is O(1) amortised.",whyHi:"दोगुना करने से कुल कॉपी O(n) रहती है, इसलिए हर append औसतन O(1) है।"},
+ {q:"Prefix sums help answer range-sum queries in…",qHi:"Prefix sum से range-sum प्रश्न का उत्तर मिलता है…",o:["O(n) per query","O(1) per query after O(n) build","O(log n) per query","O(n²) build"],a:1,why:"sum(l..r) = prefix[r+1] − prefix[l], a constant-time subtraction.",whyHi:"sum(l..r) = prefix[r+1] − prefix[l], एक स्थिर-समय घटाव।"}],
+strings:[
+ {q:"Checking if a string is a palindrome with two pointers takes…",qHi:"दो पॉइंटर से पैलिंड्रोम जाँचने में लगता है…",o:["O(n) time, O(1) extra space","O(n) time, O(n) space","O(n²) time","O(log n) time"],a:0,why:"Compare both ends moving inward; no extra copy is needed.",whyHi:"दोनों सिरों की तुलना करते हुए अंदर बढ़ें; अतिरिक्त कॉपी नहीं चाहिए।"},
+ {q:"In most languages, strings are immutable, so building a long string by repeated concatenation in a loop is…",qHi:"अधिकांश भाषाओं में string immutable होती है, इसलिए लूप में बार-बार जोड़ना है…",o:["O(n)","O(n²)","O(1)","O(log n)"],a:1,why:"Each concatenation copies the whole string built so far. Use a builder / join instead.",whyHi:"हर जोड़ अब तक बनी पूरी string कॉपी करता है। Builder या join उपयोग करें।"},
+ {q:"To check whether two strings are anagrams efficiently, the classic approach is…",qHi:"दो strings anagram हैं या नहीं, कुशल तरीका है…",o:["Compare every pair of characters","Count character frequencies","Reverse one string","Sort both by length"],a:1,why:"Equal frequency counts (same length) means anagrams, in O(n) time.",whyHi:"समान frequency count (और लंबाई) का मतलब anagram, O(n) समय में।"},
+ {q:"The KMP algorithm searches for a pattern in text in…",qHi:"KMP एल्गोरिदम text में pattern खोजता है…",o:["O(n·m)","O(n + m)","O(n log m)","O(m²)"],a:1,why:"The prefix function lets KMP skip re-checking characters, giving linear time.",whyHi:"Prefix function से KMP अक्षरों की दोबारा जाँच छोड़ देता है, इसलिए रैखिक समय।"},
+ {q:"What does s[1..3] usually give for s = \"abcd\" (end exclusive)?",qHi:"s = \"abcd\" के लिए s[1..3] (end exclusive) आमतौर पर क्या देता है?",o:["\"abc\"","\"bcd\"","\"bc\"","\"abcd\""],a:2,why:"Indices 1 and 2 are included, index 3 is excluded: \"bc\".",whyHi:"इंडेक्स 1 और 2 शामिल हैं, 3 नहीं: \"bc\"।"}],
+"linked-list":[
+ {q:"Accessing the k-th element of a singly linked list takes…",qHi:"Singly linked list के k-वें तत्व तक पहुँचने में लगता है…",o:["O(1)","O(log n)","O(k)","O(n²)"],a:2,why:"There is no index arithmetic; you follow pointers from the head.",whyHi:"इंडेक्स गणना नहीं होती; head से पॉइंटर का अनुसरण करना पड़ता है।"},
+ {q:"Inserting a node right after a given node (pointer known) is…",qHi:"दिए गए नोड के ठीक बाद नोड डालना (पॉइंटर ज्ञात है) है…",o:["O(n)","O(1)","O(log n)","Impossible"],a:1,why:"Just two pointer changes: new.next = node.next, then node.next = new.",whyHi:"केवल दो पॉइंटर बदलाव: new.next = node.next, फिर node.next = new।"},
+ {q:"Floyd's tortoise-and-hare detects a cycle using…",qHi:"Floyd का tortoise-and-hare चक्र पहचानता है…",o:["A hash set of visited nodes","Two pointers moving at different speeds","Sorting the list","Recursion depth"],a:1,why:"If a cycle exists, the fast pointer eventually laps the slow one — O(1) extra space.",whyHi:"चक्र हो तो तेज़ पॉइंटर धीमे को पकड़ लेता है — O(1) अतिरिक्त स्थान।"},
+ {q:"Reversing a singly linked list in place needs…",qHi:"Singly linked list को in-place उलटने के लिए चाहिए…",o:["O(n) extra space","Three pointers (prev, curr, next)","A stack of all values","Two passes minimum"],a:1,why:"Walk once, flipping each next pointer using prev/curr/next — O(n) time, O(1) space.",whyHi:"एक बार चलते हुए prev/curr/next से हर next पॉइंटर उलटें — O(n) समय, O(1) स्थान।"},
+ {q:"A doubly linked list's main advantage over singly is…",qHi:"Doubly linked list का singly पर मुख्य लाभ है…",o:["Less memory","O(1) deletion given the node, and backward traversal","Faster search","Random access"],a:1,why:"The prev pointer lets you unlink a known node and walk backwards.",whyHi:"prev पॉइंटर से ज्ञात नोड हटाया जा सकता है और पीछे भी चला जा सकता है।"}],
+stack:[
+ {q:"A stack follows which order?",qHi:"स्टैक किस क्रम का पालन करता है?",o:["FIFO","LIFO","Priority order","Random order"],a:1,why:"Last In, First Out — the most recently pushed item pops first.",whyHi:"Last In, First Out — सबसे हाल में डाला गया तत्व पहले निकलता है।"},
+ {q:"Push and pop on a stack are both…",qHi:"स्टैक पर push और pop दोनों हैं…",o:["O(n)","O(log n)","O(1)","O(n²)"],a:2,why:"Both operate only at the top.",whyHi:"दोनों केवल top पर काम करते हैं।"},
+ {q:"Which problem is a classic stack application?",qHi:"कौन-सी समस्या स्टैक का क्लासिक उपयोग है?",o:["Shortest path","Balanced parentheses","Sorting by frequency","Finding median"],a:1,why:"Push opening brackets, pop and match on closing brackets.",whyHi:"खुलने वाले bracket push करें, बंद होने पर pop करके मिलाएँ।"},
+ {q:"Evaluating postfix (RPN) expression \"3 4 + 5 *\" gives…",qHi:"Postfix (RPN) \"3 4 + 5 *\" का मान है…",o:["23","35","27","60"],a:1,why:"3+4=7 pushed, then 7×5=35.",whyHi:"3+4=7 push हुआ, फिर 7×5=35।"},
+ {q:"A monotonic increasing stack is typically used for…",qHi:"Monotonic increasing stack आमतौर पर उपयोग होता है…",o:["Next greater element","Binary search","Level-order traversal","Union operations"],a:0,why:"It keeps candidates in order so each element is pushed/popped once — O(n) total.",whyHi:"यह उम्मीदवारों को क्रम में रखता है, हर तत्व एक बार push/pop होता है — कुल O(n)।"}],
+queue:[
+ {q:"A queue follows which order?",qHi:"क्यू किस क्रम का पालन करती है?",o:["LIFO","FIFO","Sorted order","Hash order"],a:1,why:"First In, First Out — like people standing in a line.",whyHi:"First In, First Out — कतार में खड़े लोगों की तरह।"},
+ {q:"Implementing a queue with a plain array and removing from the front is slow because…",qHi:"साधारण ऐरे से क्यू बनाकर आगे से हटाना धीमा है क्योंकि…",o:["Arrays cannot store queues","Remaining elements must shift","Front access is O(n)","Memory doubles"],a:1,why:"Shifting makes dequeue O(n); a circular buffer fixes it to O(1).",whyHi:"खिसकाने से dequeue O(n) हो जाता है; circular buffer इसे O(1) करता है।"},
+ {q:"Breadth-first search (BFS) uses a queue to…",qHi:"Breadth-first search (BFS) क्यू का उपयोग करता है…",o:["Visit deepest nodes first","Visit nodes level by level","Sort neighbours","Store visited set"],a:1,why:"FIFO order guarantees nodes are processed in increasing distance from the start.",whyHi:"FIFO क्रम सुनिश्चित करता है कि नोड शुरुआती बिंदु से बढ़ती दूरी के क्रम में आएँ।"},
+ {q:"A deque allows insertion and deletion…",qHi:"Deque में डालना और हटाना संभव है…",o:["Only at front","Only at back","At both ends","In the middle"],a:2,why:"Deque = double-ended queue; both ends support O(1) operations.",whyHi:"Deque = double-ended queue; दोनों सिरों पर O(1) ऑपरेशन।"},
+ {q:"Two stacks can implement a queue with amortised cost per operation of…",qHi:"दो स्टैक से बनी क्यू में प्रति ऑपरेशन औसत लागत है…",o:["O(n)","O(log n)","O(1) amortised","O(n²)"],a:2,why:"Elements move from inbox to outbox only once, so total work is linear.",whyHi:"तत्व inbox से outbox केवल एक बार जाते हैं, इसलिए कुल काम रैखिक है।"}],
+hashmap:[
+ {q:"Average-case lookup in a good hash map is…",qHi:"अच्छे hash map में औसत lookup है…",o:["O(n)","O(log n)","O(1)","O(n log n)"],a:2,why:"The hash sends you straight to the bucket; collisions are rare with a good hash.",whyHi:"Hash सीधे bucket तक ले जाता है; अच्छे hash से collision दुर्लभ हैं।"},
+ {q:"Worst-case lookup degrades to O(n) when…",qHi:"Worst-case lookup O(n) हो जाता है जब…",o:["The map is empty","Many keys collide in one bucket","Keys are strings","Load factor is low"],a:1,why:"If all keys land in one bucket, it becomes a linear scan of that bucket.",whyHi:"सभी keys एक bucket में आएँ तो वह रैखिक स्कैन बन जाता है।"},
+ {q:"The classic Two Sum solution improves O(n²) brute force to O(n) by…",qHi:"Two Sum का क्लासिक हल O(n²) को O(n) करता है…",o:["Sorting first","Storing seen values and checking the complement","Using recursion","Binary searching"],a:1,why:"For each x, check if target − x was already seen in the map.",whyHi:"हर x के लिए जाँचें कि target − x पहले map में देखा गया था या नहीं।"},
+ {q:"Load factor is defined as…",qHi:"Load factor परिभाषित है…",o:["Buckets ÷ entries","Entries ÷ buckets","Collisions ÷ entries","Capacity × 2"],a:1,why:"When entries/buckets crosses a threshold, the table resizes and rehashes.",whyHi:"Entries/buckets सीमा पार करे तो table का आकार बढ़कर rehash होता है।"},
+ {q:"Which is NOT a good use of a hash map?",qHi:"Hash map का अच्छा उपयोग कौन-सा नहीं है?",o:["Counting frequencies","Deduplication","Keeping keys in sorted order","Caching results"],a:2,why:"Hash maps don't maintain order; use a balanced BST / sorted structure for that.",whyHi:"Hash map क्रम नहीं रखता; उसके लिए balanced BST / sorted संरचना चाहिए।"}],
+sorting:[
+ {q:"Merge sort's worst-case time and extra space are…",qHi:"Merge sort का worst-case समय और अतिरिक्त स्थान है…",o:["O(n log n), O(n)","O(n²), O(1)","O(n log n), O(1)","O(n), O(n)"],a:0,why:"Divide and merge gives n log n; merging needs a temporary array.",whyHi:"Divide और merge से n log n; merge के लिए अस्थायी ऐरे चाहिए।"},
+ {q:"Quick sort degrades to O(n²) when…",qHi:"Quick sort O(n²) हो जाता है जब…",o:["Input is random","Pivot is repeatedly the smallest/largest (e.g. sorted input, bad pivot)","Array has duplicates only","n is small"],a:1,why:"Unbalanced partitions shrink the problem by only one element each time.",whyHi:"असंतुलित partition हर बार समस्या केवल एक तत्व घटाता है।"},
+ {q:"A stable sort guarantees that…",qHi:"Stable sort गारंटी देता है कि…",o:["It never uses extra memory","Equal elements keep their original relative order","It is always O(n log n)","Output is reversed"],a:1,why:"Stability matters when sorting by multiple keys in successive passes.",whyHi:"कई keys से क्रमशः sort करते समय stability महत्वपूर्ण है।"},
+ {q:"Counting sort can beat O(n log n) because it…",qHi:"Counting sort O(n log n) से तेज़ हो सकता है क्योंकि यह…",o:["Uses comparisons cleverly","Doesn't compare elements; it counts values in a bounded range","Is always stable","Uses recursion"],a:1,why:"Comparison sorts have an Ω(n log n) lower bound; counting sort avoids comparisons.",whyHi:"Comparison sort की Ω(n log n) निचली सीमा है; counting sort तुलना नहीं करता।"},
+ {q:"Bubble sort's best case on already-sorted input (with early exit) is…",qHi:"पहले से sorted input पर bubble sort (early exit सहित) का best case है…",o:["O(n²)","O(n log n)","O(n)","O(1)"],a:2,why:"One pass with no swaps proves it is sorted.",whyHi:"बिना swap का एक pass सिद्ध करता है कि यह sorted है।"}],
+searching:[
+ {q:"Binary search requires the array to be…",qHi:"Binary search के लिए ऐरे होना चाहिए…",o:["Of unique elements","Sorted","Of positive numbers","A power-of-two length"],a:1,why:"Halving only works when order tells you which side can contain the target.",whyHi:"आधा करना तभी काम करता है जब क्रम बताए कि target किस ओर हो सकता है।"},
+ {q:"Binary search on n elements makes at most about…",qHi:"n तत्वों पर binary search अधिकतम लगभग करता है…",o:["n comparisons","√n comparisons","log₂ n comparisons","n/2 comparisons"],a:2,why:"Each step halves the search space.",whyHi:"हर कदम खोज क्षेत्र आधा कर देता है।"},
+ {q:"The classic binary-search bug is computing mid as (lo+hi)/2 because…",qHi:"mid = (lo+hi)/2 क्लासिक bug है क्योंकि…",o:["It is slow","lo+hi can overflow","It rounds down","It skips elements"],a:1,why:"Use lo + (hi−lo)/2 to avoid integer overflow.",whyHi:"Integer overflow से बचने के लिए lo + (hi−lo)/2 उपयोग करें।"},
+ {q:"Searching a rotated sorted array still works in O(log n) because…",qHi:"Rotated sorted ऐरे में खोज O(log n) में होती है क्योंकि…",o:["It is fully sorted","At least one half is always sorted","Rotation is small","Duplicates help"],a:1,why:"Identify the sorted half, check if target lies in it, discard the other.",whyHi:"Sorted आधा पहचानें, target उसमें है या नहीं देखें, दूसरा छोड़ दें।"},
+ {q:"\"Binary search on the answer\" applies when the predicate is…",qHi:"\"Binary search on the answer\" लागू होता है जब predicate है…",o:["Random","Monotonic (false…false true…true)","Always true","Periodic"],a:1,why:"Monotonicity lets you binary-search the boundary where it flips.",whyHi:"Monotonicity से वह सीमा binary-search होती है जहाँ यह बदलता है।"}],
+"two-pointers":[
+ {q:"Two pointers on a sorted array find a pair with target sum in…",qHi:"Sorted ऐरे पर two pointers target sum वाला pair खोजते हैं…",o:["O(n²)","O(n)","O(log n)","O(n log n)"],a:1,why:"Move left up when sum is small, right down when sum is large — one pass.",whyHi:"Sum छोटा हो तो left बढ़ाएँ, बड़ा हो तो right घटाएँ — एक pass।"},
+ {q:"The sliding-window technique is ideal when…",qHi:"Sliding-window तकनीक आदर्श है जब…",o:["Data is unsorted graph","You need best contiguous subarray/substring under a condition","Values are negative only","n is tiny"],a:1,why:"Expand right, shrink left while invalid — each index moves once.",whyHi:"Right बढ़ाएँ, अमान्य होने पर left सिकोड़ें — हर इंडेक्स एक बार चलता है।"},
+ {q:"Removing duplicates from a sorted array in place uses…",qHi:"Sorted ऐरे से duplicates in-place हटाने में उपयोग होता है…",o:["A hash set only","Slow/fast pointers: slow writes unique values","Sorting again","Recursion"],a:1,why:"Fast scans; slow marks where the next unique value goes.",whyHi:"Fast स्कैन करता है; slow बताता है अगला unique मान कहाँ जाएगा।"},
+ {q:"Container With Most Water is solved greedily by moving…",qHi:"Container With Most Water में लालची रूप से हिलाते हैं…",o:["The taller line","The shorter line","Both lines","Random line"],a:1,why:"Area is limited by the shorter side; only moving it can improve.",whyHi:"क्षेत्रफल छोटी भुजा से सीमित है; उसे हिलाने से ही सुधार संभव है।"},
+ {q:"Fast/slow pointers find the middle of a linked list because…",qHi:"Fast/slow pointer linked list का मध्य खोजते हैं क्योंकि…",o:["Fast reaches end when slow is at middle","They meet at middle","List is sorted","Slow stops early"],a:0,why:"Fast moves 2 steps per slow step, so slow is halfway when fast ends.",whyHi:"Fast हर slow कदम पर 2 कदम चलता है, इसलिए fast के अंत पर slow बीच में होता है।"}],
+bst:[
+ {q:"In a BST, an in-order traversal produces…",qHi:"BST में in-order traversal देता है…",o:["Level order","Sorted order","Reverse sorted","Random order"],a:1,why:"Left subtree < node < right subtree, recursively.",whyHi:"बायाँ subtree < node < दायाँ subtree, पुनरावर्ती रूप से।"},
+ {q:"Searching a balanced BST with n nodes takes…",qHi:"n नोड वाले balanced BST में खोज लगती है…",o:["O(n)","O(log n)","O(1)","O(n log n)"],a:1,why:"Height is O(log n), and search follows one root-to-leaf path.",whyHi:"ऊँचाई O(log n) है, और खोज एक root-to-leaf पथ पर चलती है।"},
+ {q:"Inserting sorted data into a plain BST makes it…",qHi:"Plain BST में sorted data डालने से यह बन जाता है…",o:["Balanced","A degenerate chain, O(n) operations","A heap","Invalid"],a:1,why:"Every new key goes right, forming a linked list. Self-balancing trees prevent this.",whyHi:"हर नई key दाएँ जाती है, linked list बन जाती है। Self-balancing tree इसे रोकते हैं।"},
+ {q:"Deleting a BST node with two children typically replaces it with…",qHi:"दो बच्चों वाले BST नोड को हटाने पर आमतौर पर बदलते हैं…",o:["Its parent","In-order successor (smallest in right subtree)","Any leaf","Root"],a:1,why:"The successor preserves the BST ordering property.",whyHi:"Successor BST क्रम गुण बनाए रखता है।"},
+ {q:"Validating a BST correctly requires…",qHi:"BST को सही ढंग से validate करने के लिए चाहिए…",o:["Only comparing each node with its children","Passing down an allowed (min, max) range","Checking height","Counting nodes"],a:1,why:"A node must satisfy bounds from all ancestors, not just its parent.",whyHi:"नोड को सभी पूर्वजों की सीमाएँ माननी होती हैं, केवल parent की नहीं।"}],
+heap:[
+ {q:"A binary heap guarantees that…",qHi:"Binary heap गारंटी देता है कि…",o:["The array is fully sorted","Parent is ≤ (min-heap) or ≥ (max-heap) its children","Leaves are sorted","Height is n"],a:1,why:"Only the heap property holds — enough to get min/max at the root in O(1).",whyHi:"केवल heap गुण होता है — root पर min/max O(1) में पाने के लिए पर्याप्त।"},
+ {q:"Inserting into a heap (push) costs…",qHi:"Heap में डालना (push) लागत है…",o:["O(1)","O(log n)","O(n)","O(n log n)"],a:1,why:"Append at the end, then bubble up at most the height.",whyHi:"अंत में जोड़कर अधिकतम ऊँचाई तक bubble up करें।"},
+ {q:"Top-K largest elements from a stream of n items: best classic approach?",qHi:"n items की stream से Top-K largest: सर्वोत्तम क्लासिक तरीका?",o:["Sort everything O(n log n)","Min-heap of size K — O(n log K)","Max-heap of size n","Hash map"],a:1,why:"Keep only K candidates; evict the smallest when a bigger one arrives.",whyHi:"केवल K उम्मीदवार रखें; बड़ा आए तो सबसे छोटा हटाएँ।"},
+ {q:"Building a heap from an array (heapify) takes…",qHi:"ऐरे से heap बनाना (heapify) लगता है…",o:["O(n log n)","O(n)","O(log n)","O(n²)"],a:1,why:"Most nodes are near leaves with tiny sift-down distance; total is linear.",whyHi:"अधिकांश नोड पत्तों के पास हैं, sift-down छोटा है; कुल रैखिक है।"},
+ {q:"A priority queue is most naturally implemented with…",qHi:"Priority queue सबसे स्वाभाविक रूप से बनती है…",o:["Sorted array","Heap","Hash map","Linked list"],a:1,why:"Heap gives O(log n) insert and extract-min/max.",whyHi:"Heap O(log n) insert और extract-min/max देता है।"}],
+trie:[
+ {q:"A trie stores strings by…",qHi:"Trie strings संग्रहीत करता है…",o:["Hashing whole string","Sharing common prefixes as paths","Sorting them","Compressing with zip"],a:1,why:"Each node is a character; words with same prefix share the path.",whyHi:"हर नोड एक अक्षर है; समान prefix वाले शब्द पथ साझा करते हैं।"},
+ {q:"Autocomplete prefix search in a trie costs about…",qHi:"Trie में autocomplete prefix खोज लागत लगभग है…",o:["O(number of words)","O(prefix length + matches)","O(n log n)","O(alphabet size)"],a:1,why:"Walk down the prefix, then collect the subtree below it.",whyHi:"Prefix तक नीचे चलें, फिर उसके नीचे का subtree इकट्ठा करें।"},
+ {q:"Compared with a hash set, a trie shines at…",qHi:"Hash set की तुलना में trie उत्कृष्ट है…",o:["Exact lookup speed always","Prefix queries","Memory use always","Deletion"],a:1,why:"Hash sets can't answer 'all words starting with…' without scanning everything.",whyHi:"Hash set 'इससे शुरू होने वाले सभी शब्द' बिना सब स्कैन किए नहीं दे सकता।"},
+ {q:"Each trie node typically stores…",qHi:"हर trie नोड आमतौर पर संग्रहीत करता है…",o:["Whole word","Children map/array + end-of-word flag","Hash value","Parent pointer only"],a:1,why:"Children lead to next characters; the flag marks complete words.",whyHi:"Children अगले अक्षरों तक ले जाते हैं; flag पूर्ण शब्द चिह्नित करता है।"},
+ {q:"Word-search on a board with many dictionary words uses a trie to…",qHi:"Board पर कई dictionary शब्द खोजने में trie उपयोग होता है…",o:["Sort the board","Prune paths that are not a prefix of any word","Count letters","Avoid DFS"],a:1,why:"If the current path isn't a prefix, no word can extend it — backtrack early.",whyHi:"वर्तमान पथ prefix न हो तो कोई शब्द आगे नहीं बढ़ सकता — जल्दी backtrack करें।"}],
+graph:[
+ {q:"BFS from a source finds…",qHi:"Source से BFS खोजता है…",o:["Longest paths","Shortest paths in unweighted graphs","Minimum spanning tree","Cycles only"],a:1,why:"Level-by-level expansion reaches nodes in order of edge-count distance.",whyHi:"स्तर-दर-स्तर विस्तार नोड्स को edge-दूरी के क्रम में पहुँचाता है।"},
+ {q:"Dijkstra's algorithm requires edge weights to be…",qHi:"Dijkstra के लिए edge weights होने चाहिए…",o:["Negative allowed","Non-negative","All equal","Integers only"],a:1,why:"Negative edges can invalidate the greedy 'settled' assumption; use Bellman-Ford then.",whyHi:"ऋणात्मक edge लालची 'settled' धारणा तोड़ सकते हैं; तब Bellman-Ford उपयोग करें।"},
+ {q:"An adjacency list is preferred over a matrix when the graph is…",qHi:"Adjacency list matrix से बेहतर है जब graph है…",o:["Dense","Sparse (few edges)","Complete","Small"],a:1,why:"List uses O(V+E) space; matrix always uses O(V²).",whyHi:"List O(V+E) स्थान लेती है; matrix हमेशा O(V²)।"},
+ {q:"Topological sort exists only if the directed graph is…",qHi:"Topological sort तभी संभव है जब directed graph है…",o:["Connected","Acyclic (a DAG)","Undirected","Weighted"],a:1,why:"A cycle means circular dependencies — no valid ordering.",whyHi:"चक्र का मतलब चक्रीय निर्भरता — कोई मान्य क्रम नहीं।"},
+ {q:"DFS is the natural tool for…",qHi:"DFS स्वाभाविक उपकरण है…",o:["Shortest unweighted path","Cycle detection and connected components","Level order","Priority scheduling"],a:1,why:"Exploring deep first reveals back edges (cycles) and component membership.",whyHi:"गहराई में खोज back edge (चक्र) और component सदस्यता प्रकट करती है।"}],
+"union-find":[
+ {q:"Union-Find (DSU) answers which question fast?",qHi:"Union-Find (DSU) कौन-सा प्रश्न तेज़ी से उत्तर देता है?",o:["Shortest path","Are two elements in the same set?","Sorted order","Median"],a:1,why:"find(x) == find(y) means same component.",whyHi:"find(x) == find(y) का मतलब एक ही component।"},
+ {q:"Path compression makes find() nearly…",qHi:"Path compression find() को लगभग बनाता है…",o:["O(n)","O(log n) exactly","O(α(n)) — effectively constant","O(√n)"],a:2,why:"Flattening the tree gives inverse-Ackermann amortised time.",whyHi:"Tree चपटा करने से inverse-Ackermann औसत समय मिलता है।"},
+ {q:"Union by rank/size keeps trees…",qHi:"Rank/size से union tree रखता है…",o:["Sorted","Shallow (balanced)","Complete","As chains"],a:1,why:"Attach the smaller tree under the larger to limit height.",whyHi:"ऊँचाई सीमित रखने के लिए छोटा tree बड़े के नीचे जोड़ें।"},
+ {q:"Kruskal's MST algorithm uses DSU to…",qHi:"Kruskal का MST एल्गोरिदम DSU उपयोग करता है…",o:["Sort edges","Skip edges that would form a cycle","Find shortest path","Count vertices"],a:1,why:"Add cheapest edge whose endpoints are in different components.",whyHi:"सबसे सस्ता edge जोड़ें जिसके सिरे अलग components में हों।"},
+ {q:"In an undirected graph, an edge connecting nodes already in the same DSU set indicates…",qHi:"Undirected graph में, एक ही DSU set के नोड जोड़ने वाला edge दर्शाता है…",o:["A bridge","A cycle","A leaf","Disconnected graph"],a:1,why:"There's already a path between them, so this edge closes a loop.",whyHi:"उनके बीच पहले से पथ है, इसलिए यह edge चक्र बंद करता है।"}],
+recursion:[
+ {q:"Every correct recursion needs…",qHi:"हर सही recursion को चाहिए…",o:["A loop","A base case and progress toward it","Global variables","Tail calls only"],a:1,why:"Without a base case it never stops; without progress it never reaches it.",whyHi:"Base case बिना रुकेगा नहीं; प्रगति बिना वहाँ पहुँचेगा नहीं।"},
+ {q:"Naive recursive Fibonacci is exponential because…",qHi:"Naive recursive Fibonacci exponential है क्योंकि…",o:["It uses big numbers","It recomputes the same subproblems repeatedly","Stack is slow","Base case is wrong"],a:1,why:"fib(n) recomputes fib(n−2) many times; memoisation fixes it to O(n).",whyHi:"fib(n) fib(n−2) बार-बार गणना करता है; memoisation इसे O(n) करता है।"},
+ {q:"Recursion depth equals…",qHi:"Recursion depth बराबर है…",o:["Number of calls total","Maximum call-stack height","Input size always","Branching factor"],a:1,why:"Depth is how many frames are alive at once — that decides stack overflow risk.",whyHi:"Depth एक साथ जीवित frames की संख्या है — यही stack overflow जोखिम तय करता है।"},
+ {q:"Divide and conquer algorithms like merge sort have recurrence…",qHi:"Merge sort जैसे divide-and-conquer की recurrence है…",o:["T(n)=T(n−1)+O(1)","T(n)=2T(n/2)+O(n)","T(n)=T(n/2)+O(n²)","T(n)=2T(n)+O(1)"],a:1,why:"Two half-size subproblems plus linear merge work → O(n log n).",whyHi:"दो आधे आकार की उपसमस्याएँ और रैखिक merge → O(n log n)।"},
+ {q:"Tail recursion is special because…",qHi:"Tail recursion विशेष है क्योंकि…",o:["It is always faster","The recursive call is the last action, so some compilers reuse the frame","It needs no base case","It uses heap"],a:1,why:"Nothing remains after the call, enabling tail-call optimisation where supported.",whyHi:"Call के बाद कुछ नहीं बचता, इसलिए समर्थित जगह tail-call optimisation संभव है।"}],
+dp:[
+ {q:"Dynamic programming applies when a problem has…",qHi:"Dynamic programming लागू होता है जब समस्या में है…",o:["Greedy choice only","Overlapping subproblems + optimal substructure","Sorted input","Graph structure"],a:1,why:"Reuse stored subproblem answers instead of recomputing them.",whyHi:"उपसमस्या उत्तर संग्रहीत करके पुनः उपयोग करें, दोबारा गणना न करें।"},
+ {q:"Memoisation vs tabulation: memoisation is…",qHi:"Memoisation बनाम tabulation: memoisation है…",o:["Bottom-up table filling","Top-down recursion with a cache","Always faster","Iterative only"],a:1,why:"Tabulation builds up iteratively; memoisation recurses and caches.",whyHi:"Tabulation नीचे से iterative बनाता है; memoisation recurse करके cache करता है।"},
+ {q:"0/1 Knapsack with n items and capacity W runs in…",qHi:"n items और क्षमता W के साथ 0/1 Knapsack चलता है…",o:["O(nW)","O(2ⁿ) always","O(n log W)","O(W²)"],a:0,why:"DP table has n×W states, each O(1) work. It is pseudo-polynomial.",whyHi:"DP table में n×W states हैं, हर एक O(1)। यह pseudo-polynomial है।"},
+ {q:"Longest Common Subsequence of strings length m and n: classic DP time?",qHi:"लंबाई m और n strings की Longest Common Subsequence: क्लासिक DP समय?",o:["O(m+n)","O(m·n)","O(2^m)","O(m log n)"],a:1,why:"dp[i][j] depends on dp[i−1][j], dp[i][j−1], dp[i−1][j−1].",whyHi:"dp[i][j] dp[i−1][j], dp[i][j−1], dp[i−1][j−1] पर निर्भर है।"},
+ {q:"Coin change (min coins) DP transition is…",qHi:"Coin change (न्यूनतम सिक्के) DP transition है…",o:["dp[x] = dp[x−1] + 1","dp[x] = 1 + min over coins c of dp[x−c]","dp[x] = dp[x/2]","dp[x] = sum of coins"],a:1,why:"Try each coin as the last one used.",whyHi:"हर सिक्के को अंतिम उपयोग किया गया मानकर आज़माएँ।"}],
+greedy:[
+ {q:"A greedy algorithm makes…",qHi:"Greedy एल्गोरिदम करता है…",o:["All choices then picks best","The locally best choice at each step","Random choices","Choices with backtracking"],a:1,why:"It never revisits decisions, so it needs proof the local choice is safe.",whyHi:"यह निर्णय नहीं बदलता, इसलिए स्थानीय चुनाव सुरक्षित होने का प्रमाण चाहिए।"},
+ {q:"Activity selection (max non-overlapping intervals) sorts by…",qHi:"Activity selection (अधिकतम non-overlapping intervals) sort करता है…",o:["Start time","Finish time","Duration","Random"],a:1,why:"Earliest finishing leaves maximum room for the rest.",whyHi:"सबसे जल्दी खत्म होने वाला बाकी के लिए सबसे अधिक जगह छोड़ता है।"},
+ {q:"Huffman coding repeatedly merges…",qHi:"Huffman coding बार-बार मिलाता है…",o:["Two largest frequencies","Two smallest frequencies","Random pairs","Equal frequencies only"],a:1,why:"Rarest symbols get longest codes; merging smallest first is optimal.",whyHi:"दुर्लभ प्रतीकों को सबसे लंबे code मिलते हैं; सबसे छोटे पहले मिलाना इष्टतम है।"},
+ {q:"Greedy fails for 0/1 knapsack because…",qHi:"Greedy 0/1 knapsack में विफल होता है क्योंकि…",o:["Items are heavy","Best value/weight ratio choice can block a better combination","Capacity is small","Sorting is hard"],a:1,why:"Fractional knapsack is greedy-solvable; indivisible items need DP.",whyHi:"Fractional knapsack greedy से हल होता है; अविभाज्य items के लिए DP चाहिए।"},
+ {q:"Jump Game: tracking the farthest reachable index works because…",qHi:"Jump Game: सबसे दूर पहुँचने योग्य इंडेक्स रखना काम करता है क्योंकि…",o:["Jumps are equal","If max reach covers the end, a path exists; reach only grows","Array is sorted","You must jump max each time"],a:1,why:"Greedy reach expansion is safe: any index within reach is attainable.",whyHi:"Greedy reach विस्तार सुरक्षित है: reach के भीतर हर इंडेक्स प्राप्त योग्य है।"}],
+backtracking:[
+ {q:"Backtracking explores by…",qHi:"Backtracking खोजता है…",o:["Trying a choice, recursing, then undoing it","Sorting choices","Using a queue","Greedy picks"],a:0,why:"Choose → explore → un-choose, pruning branches that cannot succeed.",whyHi:"चुनें → खोजें → चुनाव वापस लें, असफल शाखाएँ काटते हुए।"},
+ {q:"Generating all subsets of n elements produces…",qHi:"n तत्वों के सभी subsets बनते हैं…",o:["n subsets","n² subsets","2ⁿ subsets","n! subsets"],a:2,why:"Each element is independently in or out.",whyHi:"हर तत्व स्वतंत्र रूप से अंदर या बाहर है।"},
+ {q:"N-Queens pruning checks conflicts using…",qHi:"N-Queens pruning संघर्ष जाँचता है…",o:["Only columns","Columns and both diagonals","Rows only","Knight moves"],a:1,why:"One queen per row by construction; track used cols and diagonals in sets.",whyHi:"निर्माण से प्रति row एक queen; उपयोग किए cols और diagonals sets में रखें।"},
+ {q:"Pruning improves backtracking by…",qHi:"Pruning backtracking सुधारता है…",o:["Adding memoisation","Cutting branches that already violate constraints","Sorting input","Using iteration"],a:1,why:"Early failure detection avoids exploring huge doomed subtrees.",whyHi:"जल्दी विफलता पहचान बड़े असफल subtrees की खोज बचाती है।"},
+ {q:"Permutations of n distinct elements count…",qHi:"n भिन्न तत्वों के permutations की संख्या है…",o:["2ⁿ","n!","n²","n log n"],a:1,why:"n choices for first, n−1 for second, and so on.",whyHi:"पहले के लिए n विकल्प, दूसरे के लिए n−1, इत्यादि।"}],
+bit:[
+ {q:"x & (x − 1) does what?",qHi:"x & (x − 1) क्या करता है?",o:["Sets lowest bit","Clears the lowest set bit","Doubles x","Reverses bits"],a:1,why:"Subtracting 1 flips trailing zeros and the lowest 1; AND clears it. Basis of Brian Kernighan popcount.",whyHi:"1 घटाने से trailing zeros और सबसे निचला 1 पलटता है; AND उसे साफ करता है।"},
+ {q:"Checking if x is a power of two (x > 0):",qHi:"x दो की घात है या नहीं (x > 0) जाँचें:",o:["x % 2 == 0","(x & (x−1)) == 0","x ^ x == 0","x >> 1 == x"],a:1,why:"Powers of two have exactly one set bit.",whyHi:"दो की घातों में ठीक एक set bit होता है।"},
+ {q:"XOR of a number with itself is…",qHi:"किसी संख्या का स्वयं से XOR है…",o:["Itself","0","1","All ones"],a:1,why:"a ^ a = 0 and a ^ 0 = a — the trick behind single-number problems.",whyHi:"a ^ a = 0 और a ^ 0 = a — single-number समस्याओं की तरकीब।"},
+ {q:"Left-shifting x by k (x << k) equals…",qHi:"x को k बाएँ shift करना (x << k) बराबर है…",o:["x + k","x × 2ᵏ","x ÷ 2ᵏ","x ^ k"],a:1,why:"Each left shift doubles the value (ignoring overflow).",whyHi:"हर बायाँ shift मान दोगुना करता है (overflow छोड़कर)।"},
+ {q:"To test whether bit k of x is set:",qHi:"x का bit k set है या नहीं जाँचने के लिए:",o:["(x >> k) & 1","x | (1 << k)","x ^ (1 << k)","x & k"],a:0,why:"Shift the bit to position 0 and mask with 1. (x | (1<<k) sets it instead.)",whyHi:"Bit को स्थिति 0 पर लाकर 1 से mask करें। (x | (1<<k) उसे set करता है।)"}]}
+;
+
 var LEVELS=["beginner","intermediate","advanced"];
 var RANKS=[{min:0,name:"Beginner",hi:"शुरुआती",icon:"🌱"},{min:100,name:"Explorer",hi:"खोजी",icon:"🧭"},
  {min:300,name:"Problem Solver",hi:"समस्या समाधानकर्ता",icon:"🧩"},{min:600,name:"Algorithmist",hi:"एल्गोरिदम विशेषज्ञ",icon:"⚙️"},
  {min:1000,name:"DSA Champion",hi:"DSA चैंपियन",icon:"🏆"},{min:1400,name:"DSA Master",hi:"DSA मास्टर",icon:"👑"}];
 var KEY="algopathshala-v1";
-var state={name:"",lang:"en",codeLang:"javascript",completed:[],tests:{},badges:{},activity:[],theme:"",textSize:17,lastConcept:"arrays"};
+var state={name:"",lang:"en",codeLang:"javascript",completed:[],tests:{},badges:{},activity:[],quiz:{},theme:"",textSize:17,lastConcept:"arrays"};
 try{var saved=JSON.parse(localStorage.getItem(KEY)||"null"); if(saved) for(var k in state) if(saved[k]!==undefined) state[k]=saved[k];}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -1598,7 +1728,9 @@ function conceptById(id){return CONCEPTS.filter(function(c){return c.id===id;})[
 function topicOf(cid){return TOPICS.filter(function(g){return g.ids.indexOf(cid)>=0;})[0];}
 function problemsFor(cid,level){return PROBLEMS.filter(function(p){return p.conceptId===cid&&(!level||p.level===level);});}
 function solvedCount(filter){return PROBLEMS.filter(function(p){return (!filter||filter(p))&&state.tests[p.id]&&state.tests[p.id].passed;}).length;}
-function xp(){return solvedCount()*10+state.completed.length*25;}
+function quizBestTotal(){var n=0;for(var k in state.quiz)n+=state.quiz[k]||0;return n;}
+function quizTotal(){var n=0;for(var k in QUIZZES)n+=QUIZZES[k].length;return n;}
+function xp(){return solvedCount()*10+state.completed.length*25+quizBestTotal()*2;}
 function rank(){var r=RANKS[0];RANKS.forEach(function(x){if(xp()>=x.min)r=x;});return r;}
 function addActivity(k){if(state.activity.indexOf(k)<0){state.activity.push(k);save();checkBadges();}}
 function fmt(v){try{return JSON.stringify(v);}catch(e){return String(v);}}
@@ -1625,6 +1757,10 @@ function computeBadges(){
  TOPICS.forEach(function(g){b.push({id:"topic-"+g.id,icon:"🏆",name:g.label+" Master",hi:g.labelHi+" मास्टर",
    desc:"Pass every "+g.label+" test",descHi:"सभी "+g.labelHi+" टेस्ट पास करें",
    cur:solvedCount(function(p){return g.ids.indexOf(p.conceptId)>=0;}),target:PROBLEMS.filter(function(p){return g.ids.indexOf(p.conceptId)>=0;}).length});});
+ var quizPerfect=Object.keys(state.quiz).filter(function(k){return state.quiz[k]>=(QUIZZES[k]?QUIZZES[k].length:5);}).length;
+ b.push({id:"first-quiz",icon:"🧠",name:"Quiz Starter",hi:"प्रश्नोत्तरी शुरुआत",desc:"Complete your first objective quiz",descHi:"पहली वस्तुनिष्ठ प्रश्नोत्तरी पूरी करें",cur:Object.keys(state.quiz).length,target:1});
+ b.push({id:"quiz-ace",icon:"🎯",name:"Quiz Ace",hi:"प्रश्नोत्तरी विशेषज्ञ",desc:"Score full marks in any concept quiz",descHi:"किसी अवधारणा प्रश्नोत्तरी में पूर्ण अंक पाएँ",cur:quizPerfect,target:1});
+ b.push({id:"quiz-master",icon:"🏆",name:"Quiz Master",hi:"प्रश्नोत्तरी मास्टर",desc:"Score full marks in all 19 concept quizzes",descHi:"सभी 19 अवधारणा प्रश्नोत्तरियों में पूर्ण अंक पाएँ",cur:quizPerfect,target:CONCEPTS.length});
  b.push({id:"perfect-score",icon:"💯",name:"Perfect Score",hi:"पूर्ण स्कोर",desc:"Pass all 114 coding tests",descHi:"सभी 114 कोडिंग टेस्ट पास करें",cur:solved,target:PROBLEMS.length});
  b.push({id:"mode-explorer",icon:"🧭",name:"Listen · Watch · Read Explorer",hi:"सुनें · देखें · पढ़ें खोजी",desc:"Learn in all three modes",descHi:"तीनों तरीकों से सीखें",cur:modes,target:3});
  b.push({id:"sim-explorer",icon:"🧪",name:"Live Simulation Explorer",hi:"लाइव सिमुलेशन खोजी",desc:"Try a real-time use-case simulation",descHi:"लाइव सिमुलेशन आज़माएँ",cur:state.activity.indexOf("sim")>=0?1:0,target:1});
@@ -1652,6 +1788,8 @@ var view={name:"home",conceptId:state.lastConcept||"arrays",tab:"watch"};
 var player={variant:"",input:[],target:0,frames:[],idx:0,playing:false,speed:1,timer:null,narrate:false};
 var practice={level:"beginner",problemId:"",code:{},results:null,hints:0,solution:false,attempted:{},running:false,msg:""};
 var simState={};
+var quiz={conceptId:"",answers:{},submitted:false,msg:""};
+function initQuiz(){if(quiz.conceptId!==view.conceptId){quiz={conceptId:view.conceptId,answers:{},submitted:false,msg:""};}}
 var listen={sentences:[],idx:-1,speaking:false,rate:1,voiceURI:""};
 var searchQ="";
 
@@ -1661,8 +1799,8 @@ function parseHash(){
  stopPlayer(); stopSpeech();
  if(parts[0]==="profile"){view.name="profile";}
  else if(parts[0]==="concept"&&parts[1]){view.name="concept";view.conceptId=conceptById(parts[1]).id;
-   view.tab=["watch","listen","read","code","uses"].indexOf(parts[2])>=0?parts[2]:"watch";
-   state.lastConcept=view.conceptId;save();initPlayer();initPractice();}
+   view.tab=["watch","listen","read","code","quiz","uses"].indexOf(parts[2])>=0?parts[2]:"watch";
+   state.lastConcept=view.conceptId;save();initPlayer();initPractice();initQuiz();}
  else{view.name="home";}
  render();
  window.scrollTo(0,0);
@@ -1709,7 +1847,7 @@ function conceptCard(c){
  +'<p class="small dim" style="flex:1">'+esc(hi()?c.summaryHi:c.summary)+'</p>'
  +'<div class="small mono dim">'+esc(t().time)+" "+esc(c.time)+" · "+esc(t().space)+" "+esc(c.space)+'</div>'
  +progressBar(done,6,c.title)
- +'<div class="foot"><span class="small dim">'+done+'/6 '+(hi()?"टेस्ट पास":"tests passed")+'</span><a class="btn sm primary" href="#/concept/'+c.id+'/watch">'+(hi()?"सीखें ▶":"Learn ▶")+'</a></div></article>';
+ +'<div class="foot"><span class="small dim">'+done+'/6 '+(hi()?"टेस्ट पास":"tests passed")+' · 🧠 '+(state.quiz[c.id]||0)+'/5</span><span class="flex"><a class="btn sm" href="#/concept/'+c.id+'/quiz">'+(hi()?"प्रश्नोत्तरी":"Quiz")+'</a><a class="btn sm primary" href="#/concept/'+c.id+'/watch">'+(hi()?"सीखें ▶":"Learn ▶")+'</a></span></div></article>';
 }
 function homeHTML(){
  var tt=t();var solved=solvedCount();
@@ -1720,9 +1858,11 @@ function homeHTML(){
   {ic:"👂",tab:"listen",title:tt.listen,desc:hi()?"अपनी भाषा में सुनकर सीखें, गति और आवाज़ अपने हिसाब से।":"Hear each concept narrated in your language, with voice and speed controls."},
   {ic:"▶️",tab:"watch",title:tt.watch,desc:hi()?"एनिमेशन चलाएँ, रोकें, कदम-दर-कदम आगे बढ़ें — कैप्शन के साथ।":"Play, pause, step and scrub animated lessons with synced captions and pseudocode."},
   {ic:"📖",tab:"read",title:tt.read,desc:hi()?"पूरा लिखा पाठ और प्रतिलेख, अक्षर आकार बदलकर पढ़ें।":"Read the full written lesson and transcript, with adjustable text size."},
-  {ic:"💻",tab:"code",title:tt.practice,desc:hi()?"हर अवधारणा पर शुरुआती, मध्यम और उन्नत कोडिंग टेस्ट — JavaScript, Python, Swift, Java, C++।":"Beginner, Intermediate and Advanced coding tests for every concept — JavaScript, Python, Swift, Java and C++."}];
+  {ic:"💻",tab:"code",title:tt.practice,desc:hi()?"हर अवधारणा पर शुरुआती, मध्यम और उन्नत कोडिंग टेस्ट — JavaScript, Python, Swift, Java, C++।":"Beginner, Intermediate and Advanced coding tests for every concept — JavaScript, Python, Swift, Java and C++."},
+  {ic:"🧠",tab:"quiz",title:hi()?"प्रश्नोत्तरी":"Quiz",desc:hi()?"हर अवधारणा पर 5 वस्तुनिष्ठ प्रश्न — उत्तर चुनें, तुरंत परिणाम और व्याख्या पाएँ।":"5 objective questions for every concept — pick an answer, get instant results with explanations."},
+  {ic:"🎓",tab:"profile",title:tt.certificates,desc:hi()?"विषय-वार प्रगति, बैज और डाउनलोड करने योग्य PDF प्रमाणपत्र।":"Topic-wise progress, badges and downloadable PDF certificates."}];
  var html='<main class="wrap"><section class="hero">'
- +'<p class="pill teal" style="margin-bottom:12px">'+(hi()?"19 अवधारणाएँ · 114 कोडिंग प्रश्न · 23 भाषाएँ":"19 concepts · 114 coding problems · 23 languages")+'</p>'
+ +'<p class="pill teal" style="margin-bottom:12px">'+(hi()?"19 अवधारणाएँ · 114 कोडिंग प्रश्न · 95 वस्तुनिष्ठ प्रश्न · 23 भाषाएँ":"19 concepts · 114 coding problems · 95 objective questions · 23 languages")+'</p>'
  +'<h1>'+(hi()?'DSA सीखें <span class="hl">अपनी भाषा</span> में — सुनकर, देखकर, पढ़कर, कोड करके।':'Learn DSA in <span class="hl">your own language</span> — Listen, Watch, Read, Code.')+'</h1>'
  +'<p class="lede">'+esc(tt.tagline)+'</p>'
  +'<div class="flex mt"><a class="btn accent" href="#/concept/'+esc(state.lastConcept||"arrays")+'/watch">▶ '+(solved||state.completed.length?(hi()?"जहाँ छोड़ा था, वहाँ से जारी रखें":"Continue where you left off"):(hi()?"Arrays से शुरुआत करें":"Start with Arrays"))+'</a>'
@@ -1735,8 +1875,8 @@ function homeHTML(){
  +'<div class="stat"><b>'+unlocked+'/'+badges.length+'</b><span>'+esc(tt.badges)+'</span></div></div>'
  +progressBar(solved,114,tt.progress)
  +'</section>'
- +'<section class="block"><div class="sec-head"><h2>'+(hi()?"चार तरीकों से सीखें":"Four ways to learn")+'</h2></div><div class="grid c4">'
- +modes.map(function(m){return '<article class="card mode-card"><div class="ic" aria-hidden="true">'+m.ic+'</div><h3 class="mt">'+esc(m.title)+'</h3><p class="small dim">'+esc(m.desc)+'</p><a class="btn sm" href="#/concept/'+esc(state.lastConcept||"arrays")+'/'+m.tab+'">'+esc(m.title)+' →</a></article>';}).join("")
+ +'<section class="block"><div class="sec-head"><h2>'+(hi()?"सीखें, अभ्यास करें, ज्ञान जाँचें":"Learn, practise, test your knowledge")+'</h2></div><div class="grid c4">'
+ +modes.map(function(m){return '<article class="card mode-card"><div class="ic" aria-hidden="true">'+m.ic+'</div><h3 class="mt">'+esc(m.title)+'</h3><p class="small dim">'+esc(m.desc)+'</p><a class="btn sm" href="'+(m.tab==="profile"?"#/profile":"#/concept/"+esc(state.lastConcept||"arrays")+"/"+m.tab)+'">'+esc(m.title)+' →</a></article>';}).join("")
  +'</div></section>'
  +'<section class="block"><div class="sec-head"><h2>'+esc(tt.mainTopics)+'</h2><span class="dim small">'+(hi()?"विषय चुनें, फिर अवधारणा पर जाएँ":"Pick a topic, then jump into a concept")+'</span></div><div class="grid c2">'
  +TOPICS.map(function(g){var total=PROBLEMS.filter(function(p){return g.ids.indexOf(p.conceptId)>=0;}).length;
@@ -2127,14 +2267,57 @@ function usesHTML(c){
  +"</div>";
 }
 
+
+/* ---------- objective quiz ---------- */
+function quizHTML(c){
+ initQuiz();
+ var qs=QUIZZES[c.id]||[];
+ var best=state.quiz[c.id]||0;
+ var answered=Object.keys(quiz.answers).length;
+ var score=qs.filter(function(q,i){return quiz.answers[i]===q.a;}).length;
+ var html='<div class="spread"><div><h3 style="margin:0">🧠 '+(hi()?"वस्तुनिष्ठ प्रश्नोत्तरी":"Objective Quiz")+' — '+esc(hi()?c.titleHi:c.title)+'</h3>'
+  +'<p class="small dim mt" style="margin-bottom:0">'+(hi()?"हर प्रश्न का एक सही उत्तर चुनें। जमा करने पर सही उत्तर और व्याख्या दिखेगी।":"Pick one correct answer per question. Submit to see correct answers with explanations.")+'</p></div>'
+  +'<span class="pill teal">'+(hi()?"सर्वश्रेष्ठ":"Best")+': '+best+'/'+qs.length+'</span></div>'
+  +'<div class="mt mb">'+progressBar(quiz.submitted?score:answered,qs.length,"quiz")+'</div>';
+ if(quiz.msg)html+='<div class="result" role="status">'+esc(quiz.msg)+'</div>';
+ if(quiz.submitted){
+   var pct=qs.length?Math.round(score/qs.length*100):0;
+   html+='<div class="result '+(pct>=60?"pass":"fail")+'" role="status"><b>'+(hi()?"आपका स्कोर":"Your score")+': '+score+'/'+qs.length+' ('+pct+'%)</b> '
+     +(pct===100?(hi()?"🎉 पूर्ण अंक!":"🎉 Full marks!"):pct>=60?(hi()?"👏 अच्छा किया!":"👏 Well done!"):(hi()?"पाठ फिर देखें और दोबारा प्रयास करें।":"Revisit the lesson and try again."))
+     +'<br><span class="small">'+(hi()?"सर्वश्रेष्ठ स्कोर सहेजा गया":"Best score saved")+': '+Math.max(best,score)+'/'+qs.length+' · +'+(score*2)+' XP '+(hi()?"(सर्वश्रेष्ठ स्कोर पर)":"(on best score)")+'</span></div>';
+ }
+ html+=qs.map(function(q,qi){
+   var sel=quiz.answers[qi];
+   var opts=q.o.map(function(opt,oi){
+     var cls="quiz-opt";
+     if(quiz.submitted&&oi===q.a)cls+=" correct";
+     else if(quiz.submitted&&sel===oi&&oi!==q.a)cls+=" wrong";
+     else if(sel===oi)cls+=" selected";
+     var mark=quiz.submitted&&oi===q.a?"✓":(quiz.submitted&&sel===oi&&oi!==q.a?"✗":"ABCD"[oi]);
+     return '<button type="button" class="'+cls+'" data-action="quiz-opt" data-q="'+qi+'" data-o="'+oi+'" aria-pressed="'+(sel===oi)+'"'+(quiz.submitted?" disabled":"")+'><span class="letter" aria-hidden="true">'+mark+'</span><span>'+esc(opt)+'</span></button>';
+   }).join("");
+   return '<article class="card quiz-q"><p style="margin:0"><span class="pill info">Q'+(qi+1)+'</span> <b>'+esc(hi()&&q.qHi?q.qHi:q.q)+'</b></p>'
+     +'<div class="quiz-opts" role="group" aria-label="Question '+(qi+1)+' options">'+opts+'</div>'
+     +(quiz.submitted?'<div class="result '+(sel===q.a?"pass":"fail")+'"><b>'+(sel===q.a?(hi()?"✓ सही":"✓ Correct"):(hi()?"✗ सही उत्तर: ":"✗ Correct answer: ")+esc(q.o[q.a]))+'</b><br><span class="small">'+esc(hi()&&q.whyHi?q.whyHi:q.why)+'</span></div>':"")
+     +'</article>';
+ }).join("");
+ html+='<div class="flex mt">'
+   +(quiz.submitted
+     ?'<button type="button" class="btn primary" data-action="quiz-retry">↺ '+(hi()?"दोबारा प्रयास करें":"Try again")+'</button>'
+     :'<button type="button" class="btn primary" data-action="quiz-submit">✓ '+(hi()?"उत्तर जमा करें":"Submit answers")+' ('+answered+'/'+qs.length+')</button>')
+   +'<a class="btn" href="#/concept/'+c.id+'/read">📖 '+(hi()?"पाठ पढ़ें":"Read the lesson")+'</a>'
+   +'<a class="btn" href="#/concept/'+c.id+'/code">💻 '+(hi()?"कोडिंग अभ्यास":"Coding practice")+'</a></div>';
+ return html;
+}
+
 /* ---------- concept shell ---------- */
 function conceptHTML(){
  var c=conceptById(view.conceptId);var tt=t();
  var g=topicOf(c.id);
- var tabs=[["watch","▶️ "+tt.watch],["listen","👂 "+tt.listen],["read","📖 "+tt.read],["code","💻 "+tt.practice],["uses","🌍 "+tt.useCases]];
+ var tabs=[["watch","▶️ "+tt.watch],["listen","👂 "+tt.listen],["read","📖 "+tt.read],["code","💻 "+tt.practice],["quiz","🧠 "+(hi()?"प्रश्नोत्तरी":"Quiz")],["uses","🌍 "+tt.useCases]];
  var done=solvedCount(function(p){return p.conceptId===c.id;});
  var learnt=state.completed.indexOf(c.id)>=0;
- var body=view.tab==="watch"?watchHTML(c):view.tab==="listen"?listenHTML(c):view.tab==="read"?readHTML(c):view.tab==="code"?practiceHTML(c):usesHTML(c);
+ var body=view.tab==="watch"?watchHTML(c):view.tab==="listen"?listenHTML(c):view.tab==="read"?readHTML(c):view.tab==="code"?practiceHTML(c):view.tab==="quiz"?quizHTML(c):usesHTML(c);
  var idx=CONCEPTS.indexOf(c);
  var prev=CONCEPTS[(idx-1+CONCEPTS.length)%CONCEPTS.length],next=CONCEPTS[(idx+1)%CONCEPTS.length];
  return '<main class="wrap"><nav class="crumb" aria-label="Breadcrumb"><a class="chip" href="#/home">🏠 '+esc(tt.concepts)+'</a><span class="dim">›</span><span class="chip">'+esc(g?(hi()?g.labelHi:g.label):c.category)+'</span><span class="dim">›</span><b>'+esc(hi()?c.titleHi:c.title)+"</b></nav>"
@@ -2229,6 +2412,7 @@ function profileHTML(){
  +'<div class="stats"><div class="stat"><b>'+xp()+'</b><span>'+esc(tt.totalScore)+'</span></div>'
  +'<div class="stat"><b>'+solved+'/114</b><span>'+esc(tt.problemsSolved)+'</span></div>'
  +'<div class="stat"><b>'+state.completed.length+'/19</b><span>'+esc(tt.conceptsCompleted)+'</span></div>'
+ +'<div class="stat"><b>'+quizBestTotal()+'/'+quizTotal()+'</b><span>'+(hi()?"प्रश्नोत्तरी सर्वश्रेष्ठ":"Quiz best scores")+'</span></div>'
  +'<div class="stat"><b>'+unlocked.length+'/'+badges.length+'</b><span>'+esc(tt.badges)+"</span></div></div></div>"
 
  +'<section class="block"><div class="sec-head"><h2>'+esc(tt.topicProgress)+"</h2></div><div class='grid c2'>"
@@ -2237,7 +2421,7 @@ function profileHTML(){
     return '<article class="card"><div class="spread"><h3 style="margin:0">'+esc(hi()?g.labelHi:g.label)+'</h3><b>'+done+"/"+total+"</b></div>"
     +'<div class="mt mb">'+progressBar(done,total,g.label)+"</div>"
     +g.ids.map(function(id){var c=conceptById(id);var d=solvedCount(function(p){return p.conceptId===id;});
-      return '<div class="spread small" style="padding:5px 0;border-bottom:1px solid var(--line)"><a href="#/concept/'+id+'/watch">'+(state.completed.indexOf(id)>=0?"✓ ":"")+esc(hi()?c.titleHi:c.title)+'</a><span class="mono dim">'
+      return '<div class="spread small" style="padding:5px 0;border-bottom:1px solid var(--line)"><span><a href="#/concept/'+id+'/watch">'+(state.completed.indexOf(id)>=0?"✓ ":"")+esc(hi()?c.titleHi:c.title)+'</a> <a href="#/concept/'+id+'/quiz" aria-label="Quiz">🧠 '+(state.quiz[id]||0)+'/5</a></span><span class="mono dim">'
       +LEVELS.map(function(lv){return solvedCount(function(p){return p.conceptId===id&&p.level===lv;})+"/2";}).join(" · ")+" = <b>"+d+"/6</b></span></div>";}).join("")
     +"</article>";}).join("")
  +"</div>"
@@ -2373,6 +2557,14 @@ document.addEventListener("click",function(e){
  else if(a==="use-to-code"){practice.level=el.getAttribute("data-level")||"beginner";
    view.tab="code";initPractice();
    history.replaceState(null,"","#/concept/"+view.conceptId+"/code");render();window.scrollTo(0,0);}
+ else if(a==="quiz-opt"){initQuiz();if(!quiz.submitted){quiz.answers[el.getAttribute("data-q")]=parseInt(el.getAttribute("data-o"),10);quiz.msg="";render();}}
+ else if(a==="quiz-submit"){initQuiz();var qs=QUIZZES[view.conceptId]||[];
+   if(Object.keys(quiz.answers).length<qs.length){quiz.msg=hi()?"कृपया सभी प्रश्नों के उत्तर चुनें।":"Please answer all questions before submitting.";render();return;}
+   quiz.submitted=true;
+   var score=qs.filter(function(q,i){return quiz.answers[i]===q.a;}).length;
+   if(score>(state.quiz[view.conceptId]||0))state.quiz[view.conceptId]=score;
+   save();addActivity("quiz");checkBadges();render();window.scrollTo(0,0);}
+ else if(a==="quiz-retry"){quiz={conceptId:view.conceptId,answers:{},submitted:false,msg:""};render();window.scrollTo(0,0);}
  else if(a==="save-name"){var inp2=$("#nameInput");var name=inp2?inp2.value.trim():"";
    if(!name){var m=$("#nameMsg");if(m)m.textContent=hi()?"कृपया नाम लिखें":"Please enter a name";return;}
    state.name=name;save();render();
