@@ -1936,7 +1936,7 @@ function buildTopicTest(topicId){
    if(!added)break;
    round++;
  }
- topicTest={topicId:g.id,items:shuffled(items),answers:{},submitted:false,msg:"",startedAt:Date.now(),deadline:isMock?Date.now()+30*60*1000:null,autoSubmitted:false,timeTakenSec:null};
+ topicTest={topicId:g.id,items:shuffled(items),answers:{},submitted:false,msg:"",startedAt:Date.now(),durationSec:size*60,deadline:Date.now()+size*60*1000,autoSubmitted:false,timeTakenSec:null};
  startTestTimer();
 }
 function initTopicTest(){if(topicTest.topicId!==view.topicId||!topicTest.items.length)buildTopicTest(view.topicId);}
@@ -1945,7 +1945,7 @@ function fmtClock(sec){sec=Math.max(0,Math.ceil(sec));var m=Math.floor(sec/60),r
 function stopTestTimer(){if(testTimerId){clearInterval(testTimerId);testTimerId=null;}}
 function startTestTimer(){
  stopTestTimer();
- if(topicTest.topicId!=="full-mock"||topicTest.submitted||!topicTest.deadline)return;
+ if(topicTest.submitted||!topicTest.deadline)return;
  testTimerId=setInterval(function(){
    var el=document.getElementById("testTimer");
    var left=(topicTest.deadline-Date.now())/1000;
@@ -1960,7 +1960,7 @@ function submitTopicTest(auto){
    topicTest.msg=hi()?"कृपया सभी प्रश्नों के उत्तर चुनें।":"Please answer all questions before submitting.";render();return;}
  stopTestTimer();
  topicTest.submitted=true;topicTest.autoSubmitted=!!auto;
- topicTest.timeTakenSec=topicTest.startedAt?Math.min(1800,Math.round((Date.now()-topicTest.startedAt)/1000)):null;
+ topicTest.timeTakenSec=topicTest.startedAt?Math.min(topicTest.durationSec||1800,Math.round((Date.now()-topicTest.startedAt)/1000)):null;
  var tscore=topicTest.items.filter(function(it,i){return topicTest.answers[i]===it.q.a;}).length;
  if(tscore>(state.topicQuiz[topicTest.topicId]||0))state.topicQuiz[topicTest.topicId]=tscore;
  save();addActivity("quiz");checkBadges();render();window.scrollTo(0,0);
@@ -2502,7 +2502,7 @@ function topicTestHTML(){
   +'<h1 style="font-size:clamp(1.8rem,4vw,2.6rem)">'+esc(hi()?g.labelHi:g.label)+'</h1>'
   +'<p class="lede">'+items.length+' '+(isMock?(hi()?"प्रश्न, सभी 19 अवधारणाओं से — असली इंटरव्यू जैसा मॉक टेस्ट। हर प्रयास में नए प्रश्न।":"questions from all 19 concepts — an interview-style mock test. A fresh set on every attempt."):(hi()?"प्रश्न, इस विषय की सभी अवधारणाओं से मिलाकर — हर प्रयास में नए प्रश्न। उत्तर चुनें, जमा करें, सही उत्तर और व्याख्या देखें।":"questions mixed across every concept in this topic — a fresh set on every attempt. Pick answers, submit, and see correct answers with explanations."))+'</p>'
   +'<div class="flex mt"><span class="pill teal">'+(hi()?"सर्वश्रेष्ठ":"Best")+': '+best+'/'+items.length+'</span>'
-  +(isMock&&!topicTest.submitted?'<span class="pill teal" id="testTimer" role="timer" aria-label="Time remaining">⏱ '+fmtClock((topicTest.deadline-Date.now())/1000)+'</span><span class="small dim">'+(hi()?"30 मिनट · समय समाप्त होने पर स्वतः जमा":"30 minutes · auto-submits when time runs out")+'</span>':"")
+  +(!topicTest.submitted?'<span class="pill teal" id="testTimer" role="timer" aria-label="Time remaining">⏱ '+fmtClock((topicTest.deadline-Date.now())/1000)+'</span><span class="small dim">'+items.length+' '+(hi()?"मिनट · समय समाप्त होने पर स्वतः जमा":"minutes · auto-submits when time runs out")+'</span>':"")
   +TOPICS.map(function(x){return '<a class="btn sm'+(x.id===g.id?" primary":"")+'" href="#/test/'+x.id+'">'+esc(hi()?x.labelHi:x.label)+'</a>';}).join("")
   +'<a class="btn sm'+(isMock?" primary":"")+'" href="#/test/full-mock">🎯 '+(hi()?"पूर्ण मॉक टेस्ट":"Full Mock Test")+'</a>'
   +'</div><div class="mt">'+progressBar(topicTest.submitted?score:answered,items.length,"test")+'</div></section>';
@@ -2512,7 +2512,7 @@ function topicTestHTML(){
    html+='<div class="result '+(pct>=60?"pass":"fail")+'" role="status"><b>'+(hi()?"आपका स्कोर":"Your score")+': '+score+'/'+items.length+' ('+pct+'%)</b> '
      +(pct===100?(hi()?"🎉 पूर्ण अंक — विषय मास्टर!":"🎉 Full marks — topic master!"):pct>=60?(hi()?"👏 अच्छा किया!":"👏 Well done!"):(hi()?"नीचे व्याख्याएँ देखें और फिर प्रयास करें।":"Review the explanations below and try again."))
      +(topicTest.autoSubmitted?'<br><span class="small">⏰ '+(hi()?"समय समाप्त — टेस्ट स्वतः जमा हो गया। अनुत्तरित प्रश्न गलत गिने गए।":"Time up — the test was auto-submitted. Unanswered questions count as wrong.")+'</span>':"")
-     +(topicTest.timeTakenSec!=null?'<br><span class="small">⏱ '+(hi()?"लिया गया समय":"Time taken")+': '+fmtClock(topicTest.timeTakenSec)+' / 30:00</span>':"")
+     +(topicTest.timeTakenSec!=null?'<br><span class="small">⏱ '+(hi()?"लिया गया समय":"Time taken")+: '+fmtClock(topicTest.timeTakenSec)+' / '+fmtClock(topicTest.durationSec||items.length*60)+'</span>':"")
      +'<br><span class="small">'+(hi()?"सर्वश्रेष्ठ स्कोर सहेजा गया":"Best score saved")+': '+Math.max(best,score)+'/'+items.length+'</span></div>';
  }
  html+=items.map(function(it,qi){
