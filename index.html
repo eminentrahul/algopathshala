@@ -1881,9 +1881,11 @@ function computeBadges(){
  b.push({id:"first-quiz",icon:"🧠",name:"Quiz Starter",hi:"प्रश्नोत्तरी शुरुआत",desc:"Complete your first objective quiz",descHi:"पहली वस्तुनिष्ठ प्रश्नोत्तरी पूरी करें",cur:Object.keys(state.quiz).length,target:1});
  b.push({id:"quiz-ace",icon:"🎯",name:"Quiz Ace",hi:"प्रश्नोत्तरी विशेषज्ञ",desc:"Score full marks in any concept quiz",descHi:"किसी अवधारणा प्रश्नोत्तरी में पूर्ण अंक पाएँ",cur:quizPerfect,target:1});
  b.push({id:"quiz-master",icon:"🏆",name:"Quiz Master",hi:"प्रश्नोत्तरी मास्टर",desc:"Score full marks in all 19 concept quizzes",descHi:"सभी 19 अवधारणा प्रश्नोत्तरियों में पूर्ण अंक पाएँ",cur:quizPerfect,target:CONCEPTS.length});
- var topicPerfect=Object.keys(state.topicQuiz).filter(function(k){return state.topicQuiz[k]>=15;}).length;
- b.push({id:"first-topic-test",icon:"📝",name:"Topic Tester",hi:"विषय परीक्षक",desc:"Complete your first topic-wise mixed test",descHi:"पहला विषय-वार मिश्रित टेस्ट पूरा करें",cur:Object.keys(state.topicQuiz).length,target:1});
+ var topicPerfect=TOPICS.filter(function(g){return (state.topicQuiz[g.id]||0)>=15;}).length;
+ b.push({id:"first-topic-test",icon:"📝",name:"Topic Tester",hi:"विषय परीक्षक",desc:"Complete your first topic-wise mixed test",descHi:"पहला विषय-वार मिश्रित टेस्ट पूरा करें",cur:TOPICS.filter(function(g){return state.topicQuiz[g.id]!=null;}).length,target:1});
  b.push({id:"topic-master",icon:"👑",name:"Topic Master",hi:"विषय मास्टर",desc:"Score full marks in all 4 topic-wise mixed tests",descHi:"सभी 4 विषय-वार मिश्रित टेस्ट में पूर्ण अंक पाएँ",cur:topicPerfect,target:4});
+ b.push({id:"mock-finisher",icon:"🎯",name:"Mock Finisher",hi:"मॉक पूर्णकर्ता",desc:"Complete a full mock test (30 questions, all 19 concepts)",descHi:"पूर्ण मॉक टेस्ट पूरा करें (30 प्रश्न, सभी 19 अवधारणाएँ)",cur:state.topicQuiz["full-mock"]!=null?1:0,target:1});
+ b.push({id:"mock-master",icon:"🏅",name:"Mock Master",hi:"मॉक मास्टर",desc:"Score full marks (30/30) in the full mock test",descHi:"पूर्ण मॉक टेस्ट में पूर्ण अंक (30/30) पाएँ",cur:state.topicQuiz["full-mock"]||0,target:30});
  b.push({id:"perfect-score",icon:"💯",name:"Perfect Score",hi:"पूर्ण स्कोर",desc:"Pass all 114 coding tests",descHi:"सभी 114 कोडिंग टेस्ट पास करें",cur:solved,target:PROBLEMS.length});
  b.push({id:"mode-explorer",icon:"🧭",name:"Listen · Watch · Read Explorer",hi:"सुनें · देखें · पढ़ें खोजी",desc:"Learn in all three modes",descHi:"तीनों तरीकों से सीखें",cur:modes,target:3});
  b.push({id:"sim-explorer",icon:"🧪",name:"Live Simulation Explorer",hi:"लाइव सिमुलेशन खोजी",desc:"Try a real-time use-case simulation",descHi:"लाइव सिमुलेशन आज़माएँ",cur:state.activity.indexOf("sim")>=0?1:0,target:1});
@@ -1917,12 +1919,15 @@ var TOPIC_TEST_SIZE=15;
 var topicTest={topicId:"",items:[],answers:{},submitted:false,msg:""};
 function shuffled(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
 function buildTopicTest(topicId){
- var g=TOPICS.filter(function(x){return x.id===topicId;})[0]||TOPICS[0];
+ var isMock=topicId==="full-mock";
+ var g=isMock?{id:"full-mock",label:"Full Mock Test",labelHi:"पूर्ण मॉक टेस्ट",ids:shuffled(CONCEPTS.map(function(c){return c.id;}))}
+             :(TOPICS.filter(function(x){return x.id===topicId;})[0]||TOPICS[0]);
+ var size=isMock?30:TOPIC_TEST_SIZE;
  var pools=g.ids.map(function(id){return shuffled((QUIZZES[id]||[]).map(function(q){return {conceptId:id,q:q};}));});
  var items=[],round=0;
- while(items.length<TOPIC_TEST_SIZE){
+ while(items.length<size){
    var added=false;
-   for(var i=0;i<pools.length&&items.length<TOPIC_TEST_SIZE;i++){
+   for(var i=0;i<pools.length&&items.length<size;i++){
      if(pools[i][round]){items.push(pools[i][round]);added=true;}
    }
    if(!added)break;
@@ -1939,7 +1944,7 @@ function parseHash(){
  var parts=h.split("/").filter(Boolean);
  stopPlayer(); stopSpeech();
  if(parts[0]==="profile"){view.name="profile";}
- else if(parts[0]==="test"&&parts[1]){view.name="test";view.topicId=(TOPICS.filter(function(g){return g.id===parts[1];})[0]||TOPICS[0]).id;initTopicTest();}
+ else if(parts[0]==="test"&&parts[1]){view.name="test";view.topicId=parts[1]==="full-mock"?"full-mock":(TOPICS.filter(function(g){return g.id===parts[1];})[0]||TOPICS[0]).id;initTopicTest();}
  else if(parts[0]==="concept"&&parts[1]){view.name="concept";view.conceptId=conceptById(parts[1]).id;
    view.tab=["watch","listen","read","code","quiz","uses"].indexOf(parts[2])>=0?parts[2]:"watch";
    state.lastConcept=view.conceptId;save();initPlayer();initPractice();initQuiz();}
@@ -2008,6 +2013,7 @@ function homeHTML(){
  +'<h1>'+(hi()?'DSA सीखें <span class="hl">अपनी भाषा</span> में — सुनकर, देखकर, पढ़कर, कोड करके।':'Learn DSA in <span class="hl">your own language</span> — Listen, Watch, Read, Code.')+'</h1>'
  +'<p class="lede">'+esc(tt.tagline)+'</p>'
  +'<div class="flex mt"><a class="btn accent" href="#/concept/'+esc(state.lastConcept||"arrays")+'/watch">▶ '+(solved||state.completed.length?(hi()?"जहाँ छोड़ा था, वहाँ से जारी रखें":"Continue where you left off"):(hi()?"Arrays से शुरुआत करें":"Start with Arrays"))+'</a>'
+ +'<a class="btn" href="#/test/full-mock">🎯 '+(hi()?"पूर्ण मॉक टेस्ट (30 प्रश्न)":"Full Mock Test (30 Qs)")+((state.topicQuiz["full-mock"]||0)?" · "+state.topicQuiz["full-mock"]+"/30":"")+'</a>'
  +'<a class="btn" href="#/profile">🏅 '+esc(tt.badges)+' ('+unlocked+'/'+badges.length+')</a>'
  +'<a class="btn" href="#/profile">🎓 '+esc(tt.sampleCertificate)+'</a></div>'
  +'<div class="stats">'
@@ -2456,17 +2462,19 @@ function quizHTML(c){
 /* ---------- topic-wise mixed test ---------- */
 function topicTestHTML(){
  initTopicTest();
- var g=TOPICS.filter(function(x){return x.id===topicTest.topicId;})[0]||TOPICS[0];
+ var isMock=topicTest.topicId==="full-mock";
+ var g=isMock?{id:"full-mock",label:"Full Mock Test",labelHi:"पूर्ण मॉक टेस्ट"}:(TOPICS.filter(function(x){return x.id===topicTest.topicId;})[0]||TOPICS[0]);
  var items=topicTest.items;
  var best=state.topicQuiz[g.id]||0;
  var answered=Object.keys(topicTest.answers).length;
  var score=items.filter(function(it,i){return topicTest.answers[i]===it.q.a;}).length;
  var html='<main class="wrap"><section class="hero" style="padding-top:26px">'
-  +'<p class="pill teal" style="margin-bottom:10px">📝 '+(hi()?"विषय-वार मिश्रित टेस्ट":"Topic-wise Mixed Test")+'</p>'
+  +'<p class="pill teal" style="margin-bottom:10px">'+(isMock?"🎯 "+(hi()?"पूर्ण मॉक टेस्ट · सभी 19 अवधारणाएँ":"Full Mock Test · All 19 Concepts"):"📝 "+(hi()?"विषय-वार मिश्रित टेस्ट":"Topic-wise Mixed Test"))+'</p>'
   +'<h1 style="font-size:clamp(1.8rem,4vw,2.6rem)">'+esc(hi()?g.labelHi:g.label)+'</h1>'
-  +'<p class="lede">'+items.length+' '+(hi()?"प्रश्न, इस विषय की सभी अवधारणाओं से मिलाकर — हर प्रयास में नए प्रश्न। उत्तर चुनें, जमा करें, सही उत्तर और व्याख्या देखें।":"questions mixed across every concept in this topic — a fresh set on every attempt. Pick answers, submit, and see correct answers with explanations.")+'</p>'
+  +'<p class="lede">'+items.length+' '+(isMock?(hi()?"प्रश्न, सभी 19 अवधारणाओं से — असली इंटरव्यू जैसा मॉक टेस्ट। हर प्रयास में नए प्रश्न।":"questions from all 19 concepts — an interview-style mock test. A fresh set on every attempt."):(hi()?"प्रश्न, इस विषय की सभी अवधारणाओं से मिलाकर — हर प्रयास में नए प्रश्न। उत्तर चुनें, जमा करें, सही उत्तर और व्याख्या देखें।":"questions mixed across every concept in this topic — a fresh set on every attempt. Pick answers, submit, and see correct answers with explanations."))+'</p>'
   +'<div class="flex mt"><span class="pill teal">'+(hi()?"सर्वश्रेष्ठ":"Best")+': '+best+'/'+items.length+'</span>'
   +TOPICS.map(function(x){return '<a class="btn sm'+(x.id===g.id?" primary":"")+'" href="#/test/'+x.id+'">'+esc(hi()?x.labelHi:x.label)+'</a>';}).join("")
+  +'<a class="btn sm'+(isMock?" primary":"")+'" href="#/test/full-mock">🎯 '+(hi()?"पूर्ण मॉक टेस्ट":"Full Mock Test")+'</a>'
   +'</div><div class="mt">'+progressBar(topicTest.submitted?score:answered,items.length,"test")+'</div></section>';
  if(topicTest.msg)html+='<div class="result" role="status">'+esc(topicTest.msg)+'</div>';
  if(topicTest.submitted){
