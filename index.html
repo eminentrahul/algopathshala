@@ -203,6 +203,88 @@ svg.graph{width:100%;max-width:640px;height:auto;display:block;margin:0 auto}
 .quiz-opt.wrong{border-color:var(--bad);background:var(--bad-bg)}
 .quiz-opt.wrong .letter{background:var(--bad);color:#fff;border-color:var(--bad)}
 .quiz-opt:disabled{cursor:default;opacity:1}
+
+/* ---------- motion refresh (transitions.dev free recipes, adapted) ----------
+   Button press and hover, panel reveal, text states swap, texts reveal,
+   success check and toast entrance from https://transitions.dev, adapted
+   as CSS motion tokens. Only transform/opacity/filter animate.
+   Note: render() rebuilds the DOM on every interaction, so entrance
+   animations are gated behind .view-in (added only when the view, tab or
+   concept actually changes) and never replay on frame steps or typing.
+   The blanket prefers-reduced-motion rule above disables all of it. */
+:root{--ease-out:cubic-bezier(.22,1,.36,1);--press-scale:.97}
+
+/* button press and hover: colour in fast / out slow, press dips */
+.btn,.chip,.tab,.topic-btn,.quiz-opt,.concept-card,.mode-card{
+  transition:transform .15s var(--ease-out),background-color .2s ease,
+    border-color .2s ease,color .2s ease,box-shadow .2s ease}
+@media(hover:hover) and (pointer:fine){
+  .btn:hover,.chip:hover,.tab:hover,.topic-btn:hover,.quiz-opt:hover{
+    transition-duration:.12s,.12s,.12s,.12s,.12s}
+  .concept-card:hover,.mode-card:hover{transform:translateY(-3px);
+    box-shadow:0 16px 36px rgba(22,32,60,.14);border-color:var(--accent)}
+  .topic-btn:hover{border-color:var(--accent)}
+  .tab:hover{border-color:var(--accent);color:var(--accent)}
+}
+.btn:active,.chip:active,.tab:active,.topic-btn:active,.quiz-opt:active{
+  transform:scale(var(--press-scale));transition-duration:.08s}
+.concept-card:active,.mode-card:active{transform:translateY(-1px) scale(.99)}
+.btn:disabled:active{transform:none}
+.transcript button,.sentence{transition:background-color .18s ease,color .18s ease}
+@media(hover:hover) and (pointer:fine){
+  .transcript button:hover,.sentence:hover{background:var(--surface2)}
+}
+select,input[type=text],input[type=search]{transition:border-color .15s ease,box-shadow .15s ease}
+select:focus,input[type=text]:focus,input[type=search]:focus{outline:none;
+  border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+
+/* panel reveal + texts reveal on real navigation only */
+@keyframes viewIn{from{opacity:0;transform:translateY(14px);filter:blur(2px)}
+  to{opacity:1;transform:none;filter:blur(0)}}
+main.view-in{animation:viewIn .4s var(--ease-out) backwards}
+@keyframes riseIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+main.view-in .hero>*{animation:riseIn .55s var(--ease-out) backwards}
+main.view-in .hero>*:nth-child(2){animation-delay:.07s}
+main.view-in .hero>*:nth-child(3){animation-delay:.14s}
+main.view-in .hero>*:nth-child(4){animation-delay:.21s}
+main.view-in .concept-card,main.view-in .mode-card,main.view-in .stat{
+  animation:riseIn .45s var(--ease-out) backwards}
+main.view-in .grid>.concept-card:nth-child(2),main.view-in .grid>.mode-card:nth-child(2){animation-delay:.05s}
+main.view-in .grid>.concept-card:nth-child(3),main.view-in .grid>.mode-card:nth-child(3){animation-delay:.1s}
+main.view-in .grid>.concept-card:nth-child(4),main.view-in .grid>.mode-card:nth-child(4){animation-delay:.15s}
+main.view-in .grid>.concept-card:nth-child(5){animation-delay:.2s}
+main.view-in .grid>.concept-card:nth-child(6){animation-delay:.25s}
+/* progress bars grow in on navigation, not on every re-render */
+@keyframes barGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.bar>i{transition:width .6s var(--ease-out)}
+main.view-in .bar>i{transform-origin:left;animation:barGrow .6s var(--ease-out) backwards}
+
+/* text states swap: lesson caption resolves through blur each frame */
+@keyframes captionIn{from{opacity:0;transform:translateY(5px);filter:blur(2px)}
+  to{opacity:1;transform:none;filter:blur(0)}}
+.caption{animation:captionIn .2s ease-in-out backwards}
+/* active animation cells pop so the eye lands on the current step */
+@keyframes cellPop{from{transform:translateY(0) scale(.94)}to{transform:translateY(-6px) scale(1)}}
+.cell{transition:transform .3s var(--ease-out),background-color .3s ease,
+  border-color .3s ease,color .3s ease,opacity .3s ease}
+.cell.active{animation:cellPop .28s var(--ease-out) backwards}
+@keyframes foundPop{0%{transform:scale(.9)}60%{transform:scale(1.14)}100%{transform:scale(1.08)}}
+.cell.found{animation:foundPop .35s var(--ease-out) backwards}
+.barcol .col{transition:height .4s var(--ease-out),background-color .3s ease,border-color .3s ease}
+@keyframes lineOn{from{background:transparent}to{background:#ffb627}}
+pre.code .ln.on{animation:lineOn .25s ease backwards}
+
+/* success / result feedback + badge toast entrance */
+@keyframes popIn{0%{opacity:0;transform:scale(.96)}60%{transform:scale(1.015)}100%{opacity:1;transform:scale(1)}}
+.result.pass{animation:popIn .35s var(--ease-out) backwards}
+@keyframes shakeX{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.result.fail{animation:shakeX .3s ease backwards}
+.quiz-opt .letter{transition:background-color .18s ease,color .18s ease,transform .18s var(--ease-out)}
+.quiz-opt.correct .letter,.quiz-opt.wrong .letter{animation:popIn .3s var(--ease-out) backwards}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,16px) scale(.96)}
+  to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.toast{animation:toastIn .35s var(--ease-out) backwards}
+main.view-in .badge.unlocked .ic{display:inline-block;animation:popIn .4s var(--ease-out) backwards}
 </style>
 </head>
 <body>
@@ -2696,12 +2778,16 @@ function profileHTML(){
 }
 
 /* ---------- render + events ---------- */
+var lastViewKey=null;
+document.addEventListener("touchstart",function(){},{passive:true}); /* iOS Safari :active */
 function render(){
  document.documentElement.lang=state.lang;
  if(state.theme)document.documentElement.setAttribute("data-theme",state.theme);
  document.documentElement.style.setProperty("--read-size",state.textSize+"px");
  var main=view.name==="profile"?profileHTML():view.name==="concept"?conceptHTML():view.name==="test"?topicTestHTML():homeHTML();
  $("#app").innerHTML=headerHTML()+main+footerHTML();
+ var viewKey=view.name+"/"+view.tab+"/"+view.conceptId;
+ if(viewKey!==lastViewKey){lastViewKey=viewKey;var mainEl=$("#app main");if(mainEl)mainEl.classList.add("view-in");}
  var scrub=$("#scrub");
  if(scrub)scrub.addEventListener("input",function(){stopPlayer();setFrame(parseInt(scrub.value,10)||0);});
  var search=$("#searchBox");

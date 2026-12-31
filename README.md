@@ -29,6 +29,8 @@ This repository is the static build: a single self-contained `index.html`
 step and no server — Netlify publishes the repository root as configured in
 `netlify.toml`, and GitHub Pages serves the same files.
 
+Motion uses [transitions.dev](https://transitions.dev) free recipes (button press and hover, panel reveal, text states swap, texts reveal, success check, toast entrance) adapted as CSS motion tokens, with full `prefers-reduced-motion` support.
+
 Progress, badges and profile details are saved in your browser
 (local storage), so they stay on the device and browser where you earned
 them — they do not sync across devices, and clearing site data resets them.
